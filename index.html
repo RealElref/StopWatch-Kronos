@@ -2,23 +2,61 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Kronos - 3 Temalı Kronometre & Etkileşimli Motivasyon Asistanı</title>
-    <!-- Tailwind CSS -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kronos — 3 Temalı Odak Kronometresi & Etkileşimli Maskot</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Plus Jakarta Sans, JetBrains Mono, Oswald & Cinzel -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;600;700&family=Oswald:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-main: #060608;
-            --card-bg: rgba(16, 16, 22, 0.76);
+            --bg-main: #050508;
+            --card-bg: rgba(16, 17, 24, 0.72);
             --card-border: rgba(255, 255, 255, 0.08);
-            --accent-primary: #818cf8;
-            --accent-secondary: #22d3ee;
-            --accent-glow: rgba(99, 102, 241, 0.25);
+        }
+
+        /* Müzik Modu: Üzerine Gelince Play/Stop İkonu & Müzik İkonu Animasyonu */
+        #hoverPlayIcon,
+        #hoverStopIcon { opacity: 0; transition: opacity 0.22s ease; }
+        #mascotWrapper:not(.music-active):hover #hoverPlayIcon { opacity: 1; }
+        #mascotWrapper.music-active:hover #hoverStopIcon { opacity: 1; }
+        #mascotWrapper:hover #eyesNormal,
+        #mascotWrapper:hover #musicFaceIcon,
+        #mascotWrapper:hover #pauseFaceIcon,
+        #mascotWrapper:hover #tiredFaceIcon,
+        #mascotWrapper:hover #mascotMouth {
+            opacity: 0.2;
+            transition: opacity 0.22s ease;
+        }
+        .music-note-pulse {
+            animation: notePulse 1.1s ease-in-out infinite alternate;
+            transform-origin: center;
+        }
+        @keyframes notePulse {
+            from { transform: translateY(1px) scale(0.95); opacity: 0.85; }
+            to { transform: translateY(-2.5px) scale(1.06); opacity: 1; }
+        }
+
+        /* Müzik Modunda Bekleme: Bitkin, Düşük Omuzlu & Yorgun Kronos */
+        .mascot-tired {
+            animation: tiredSlump 3.2s ease-in-out infinite !important;
+            filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.28));
+        }
+        @keyframes tiredSlump {
+            0%, 100% { transform: translateY(6px) scaleY(0.91) scaleX(1.03); }
+            50% { transform: translateY(11px) scaleY(0.87) scaleX(1.05); }
+        }
+        .sweat-drop {
+            animation: sweatFall 1.8s ease-in infinite;
+        }
+        .sweat-drop-2 {
+            animation: sweatFall 1.8s ease-in 0.85s infinite;
+        }
+        @keyframes sweatFall {
+            0% { transform: translateY(0) scale(0.7); opacity: 0; }
+            25% { opacity: 0.9; }
+            85% { opacity: 0.75; }
+            100% { transform: translateY(15px) scale(1); opacity: 0; }
         }
 
         body {
@@ -311,7 +349,6 @@
             width: min(100%, 340px);
             height: 152px;
         }
-        /* Açılış: Sakin, akıcı uyanış ve hafif selamlama (kafa eğme) */
         .mascot-wakeup {
             animation: calmWakeUp 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
@@ -543,6 +580,13 @@
                 </h1>
             </div>
 
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Son Kaydedilen Süre -->
+                <div class="glass-card rounded-full px-3 py-1.5 flex items-center gap-1.5 text-[11px] sm:text-xs" title="Son kaydedilen süre">
+                    <span class="text-gray-400 hidden sm:inline">Son:</span>
+                    <span id="lastSavedTime" class="font-mono-timer font-semibold text-emerald-300">00:00:00.00</span>
+                </div>
+
                 <!-- Tam Ekran Butonu -->
                 <button id="fullscreenBtn" class="glass-card hover:bg-white/10 transition-colors rounded-full p-2 sm:px-2.5 sm:py-1.5 flex items-center justify-center text-gray-200 cursor-pointer" title="Tam Ekran" aria-label="Tam ekran modunu aç veya kapat">
                     <svg id="fsEnterIcon" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -576,7 +620,6 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
-                        <!-- Sesli Oku / Sustur İkonu -->
                         <button id="bubbleSpeakBtn" class="text-cyan-400 hover:text-cyan-200 transition-colors p-1 rounded-lg hover:bg-white/5 cursor-pointer" title="Sesli Oku / Sustur" aria-label="Sesli Oku veya Sustur">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
@@ -646,7 +689,7 @@
                 </button>
 
                 <!-- MERKEZ: Şirin SVG Robot Maskot (Kronos) -->
-                <div class="relative flex items-center justify-center cursor-pointer z-10" id="mascotWrapper" title="Kronos'a tıkla!">
+                <div class="relative flex items-center justify-center cursor-pointer z-10" id="mascotWrapper" title="Ortam sesleri için tıkla!">
                     <div class="absolute -bottom-1 w-16 h-3 bg-indigo-500/30 blur-md rounded-full"></div>
                     <svg id="mascotSvg" class="w-24 h-24 sm:w-28 sm:h-28 mascot-float transition-transform duration-500" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <defs>
@@ -663,38 +706,80 @@
                                 <stop offset="100%" stop-color="#22d3ee"/>
                             </linearGradient>
                         </defs>
+
                         <!-- Anten -->
-                        <line x1="60" y1="26" x2="60" y2="13" stroke="url(#glowRim)" stroke-width="3.5" stroke-linecap="round"/>
-                        <circle class="antenna-glow" cx="60" cy="11" r="5" fill="#38bdf8"/>
-                        <!-- Kulaklıklar -->
-                        <rect x="14" y="47" width="10" height="24" rx="5" fill="#1e2235" stroke="#6366f1" stroke-width="1.5"/>
-                        <rect x="96" y="47" width="10" height="24" rx="5" fill="#1e2235" stroke="#6366f1" stroke-width="1.5"/>
-                        <!-- Ana Kafa -->
-                        <rect x="22" y="26" width="76" height="64" rx="26" fill="url(#bodyGrad)" stroke="url(#glowRim)" stroke-width="2.2"/>
-                        <!-- Yüz Ekranı -->
-                        <rect x="30" y="36" width="60" height="42" rx="16" fill="url(#visorGrad)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-                        <!-- Allıklar -->
-                        <ellipse id="cheekLeft" cx="40" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.45"/>
-                        <ellipse id="cheekRight" cx="80" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.45"/>
+                        <line x1="60" y1="22" x2="60" y2="12" stroke="#818cf8" stroke-width="3" stroke-linecap="round"/>
+                        <circle class="antenna-glow" cx="60" cy="10" r="4.5" fill="#38bdf8"/>
+
+                        <!-- Kulakçıklar -->
+                        <rect x="13" y="47" width="8" height="22" rx="4" fill="#1e2136" stroke="url(#glowRim)" stroke-width="1.5"/>
+                        <rect x="99" y="47" width="8" height="22" rx="4" fill="#1e2136" stroke="url(#glowRim)" stroke-width="1.5"/>
+
+                        <!-- Ana Gövde / Kafa -->
+                        <rect x="20" y="24" width="80" height="66" rx="28" fill="url(#bodyGrad)" stroke="url(#glowRim)" stroke-width="2.2"/>
+                        <!-- Ekran / Vizör -->
+                        <rect x="28" y="34" width="64" height="46" rx="18" fill="url(#visorGrad)" stroke="rgba(129,140,248,0.28)" stroke-width="1.2"/>
+
                         <!-- Normal Gözler -->
                         <g id="eyesNormal">
-                            <ellipse id="eyeLeft" class="mascot-eye" cx="46" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
-                            <circle cx="44" cy="51.5" r="2" fill="#e0f2fe"/>
-                            <ellipse id="eyeRight" class="mascot-eye" cx="74" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
-                            <circle cx="72" cy="51.5" r="2" fill="#e0f2fe"/>
+                            <ellipse id="eyeLeft" class="mascot-eye" cx="45" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
+                            <ellipse id="eyeRight" class="mascot-eye" cx="75" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
+                            <circle cx="46.8" cy="51.5" r="1.8" fill="#e0f2fe"/>
+                            <circle cx="76.8" cy="51.5" r="1.8" fill="#e0f2fe"/>
                         </g>
+
                         <!-- Mutlu Gözler -->
                         <g id="eyesHappy" style="display: none;">
-                            <path d="M40 56 Q46 47 52 56" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-                            <path d="M68 56 Q74 47 80 56" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                            <path d="M39 56 Q45 48 51 56" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+                            <path d="M69 56 Q75 48 81 56" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" fill="none"/>
                         </g>
+
+                        <!-- Yanaklar -->
+                        <ellipse id="cheekLeft" cx="37" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.32"/>
+                        <ellipse id="cheekRight" cx="83" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.32"/>
+
                         <!-- Ağız -->
-                        <path id="mascotMouth" d="M54 66 Q60 71 66 66" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
-                        <!-- Bekleme / Duraklatma İşareti (||) -->
+                        <path id="mascotMouth" d="M54 66 Q60 71 66 66" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+                        <!-- Duraklatma / Bekleme Yüzü (||) -->
                         <g id="pauseFaceIcon" style="display: none;">
-                            <rect x="47" y="45" width="8" height="24" rx="4" fill="#fbbf24" opacity="0.95"/>
-                            <rect x="65" y="45" width="8" height="24" rx="4" fill="#fbbf24" opacity="0.95"/>
+                            <rect x="47" y="45" width="8" height="24" rx="3" fill="#fbbf24"/>
+                            <rect x="65" y="45" width="8" height="24" rx="3" fill="#fbbf24"/>
                         </g>
+
+                        <!-- Müzik Modu Yüzü (Nota İkonu) -->
+                        <g id="musicFaceIcon" style="display: none;">
+                            <g class="music-note-pulse">
+                                <path d="M55 63V47L70 43V59" stroke="#67e8f9" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                                <circle cx="51" cy="64" r="4.2" fill="#38bdf8"/>
+                                <circle cx="66" cy="60" r="4.2" fill="#818cf8"/>
+                            </g>
+                        </g>
+
+                        <!-- Müzik Modu Bekleme: Bitkin / Yorgun Yüz & Ter Damlaları -->
+                        <g id="tiredFaceIcon" style="display: none;">
+                            <!-- Yorgun / Uykulu Kapalı Gözler -->
+                            <path d="M39 54 Q45 59 51 54" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round" fill="none" opacity="0.9"/>
+                            <path d="M69 54 Q75 59 81 54" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round" fill="none" opacity="0.9"/>
+                            <!-- Hafif Bitkin Ağız -->
+                            <path d="M53 66 Q60 63 67 66" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.8"/>
+                            <!-- Yorgun Ter Damlaları -->
+                            <path class="sweat-drop" d="M86 38 C89 43 90 46 86 48 C82 46 83 43 86 38 Z" fill="#38bdf8"/>
+                            <path class="sweat-drop-2" d="M34 40 C37 44 37.5 47 34 49 C30.5 47 31 44 34 40 Z" fill="#67e8f9"/>
+                        </g>
+
+                        <!-- Üzerine Gelince Çıkan Başlat (Play) İkonu -->
+                        <g id="hoverPlayIcon" pointer-events="none">
+                            <circle cx="60" cy="57" r="16" fill="rgba(6,182,212,0.22)" stroke="#67e8f9" stroke-width="1.8"/>
+                            <path d="M55 48 L70 57 L55 66 Z" fill="#e0f2fe"/>
+                        </g>
+
+                        <!-- Müzik Açıkken Üzerine Gelince Çıkan Durdur (Stop) İkonu -->
+                        <g id="hoverStopIcon" pointer-events="none">
+                            <circle cx="60" cy="57" r="16" fill="rgba(244,63,94,0.24)" stroke="#fb7185" stroke-width="1.8"/>
+                            <rect x="52" y="49" width="16" height="16" rx="3" fill="#ffe4e6"/>
+                        </g>
+
                         <!-- Alt Gösterge -->
                         <rect x="46" y="96" width="28" height="8" rx="4" fill="#181926" stroke="rgba(129,140,248,0.4)" stroke-width="1.2"/>
                         <circle cx="54" cy="100" r="1.8" fill="#22d3ee"/>
@@ -723,7 +808,6 @@
                         <circle cx="130" cy="130" r="110" stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="none"/>
                         <circle id="progressRing" class="progress-ring-circle" cx="130" cy="130" r="110" stroke="url(#ringGrad)" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="691.15" stroke-dashoffset="691.15"/>
                     </svg>
-                    <!-- Kusursuz Merkezlenmiş Dijital Okuma -->
                     <div class="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none px-4">
                         <span id="neonTimerDisplay" class="font-mono-timer text-3xl sm:text-[42px] leading-none font-bold tracking-tight text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">00:00:00</span>
                         <span id="neonMsDisplay" class="font-mono-timer text-lg sm:text-xl leading-none font-medium text-cyan-400/90 mt-1.5">.00</span>
@@ -888,8 +972,8 @@
             <!-- Ses Seçimi (TTS) Bölümü -->
             <div id="ttsConfigSection" class="flex flex-col gap-3 pt-2 border-t border-white/10">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Ses Seçimi (AI Stüdyo)</span>
-                    <span id="ttsQualityBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Gemini AI</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Ses Seçimi (TTS)</span>
+                    <span id="ttsQualityBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Standart Ses</span>
                 </div>
 
                 <div class="flex flex-col gap-2">
@@ -905,36 +989,103 @@
                 <div class="flex flex-col gap-1">
                     <div class="flex items-center justify-between text-[11px]">
                         <span class="text-gray-400">Konuşma Hızı</span>
-                        <span id="rateValueLabel" class="font-mono-timer text-cyan-300">0.95x</span>
+                        <span id="rateValueLabel" class="font-mono-timer text-cyan-300">1.15x</span>
                     </div>
-                    <input id="ttsRateSlider" type="range" min="0.7" max="1.3" step="0.05" value="0.95" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+                    <input id="ttsRateSlider" type="range" min="0.7" max="1.3" step="0.05" value="1.15" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
                 </div>
 
                 <!-- Ses Tonu / Perde (Pitch) -->
                 <div class="flex flex-col gap-1">
                     <div class="flex items-center justify-between text-[11px]">
                         <span class="text-gray-400">Ses Tonu (Perde)</span>
-                        <span id="pitchValueLabel" class="font-mono-timer text-cyan-300">1.00</span>
+                        <span id="pitchValueLabel" class="font-mono-timer text-cyan-300">0.90</span>
                     </div>
-                    <input id="ttsPitchSlider" type="range" min="0.7" max="1.3" step="0.05" value="1.0" class="w-full accent-indigo-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+                    <input id="ttsPitchSlider" type="range" min="0.7" max="1.3" step="0.05" value="0.90" class="w-full accent-indigo-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
                 </div>
 
-                <!-- Natural/Online Ses Yoksa İpucu -->
-                <p id="ttsNaturalHint" class="hidden text-[11px] leading-relaxed text-amber-300/90 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
-                    Daha doğal bir ses için Microsoft Edge tarayıcısında Emel/Ahmet Natural seslerini seçebilirsiniz.
+                <!-- Motivasyon Konuşma Aralığı (Dakika) -->
+                <div class="flex flex-col gap-1 pt-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-gray-400">Konuşma Aralığı (dk)</span>
+                        <span id="intervalValueLabel" class="font-mono-timer text-emerald-300">10 dk</span>
+                    </div>
+                    <input id="motivationIntervalSlider" type="range" min="1" max="60" step="1" value="10" class="w-full accent-emerald-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+                </div>
+
+                <p id="ttsNaturalHint" class="text-[10px] text-amber-300/80 leading-relaxed hidden">
+                    İpucu: Daha doğal Türkçe sesler için Microsoft Edge tarayıcısını deneyebilirsin.
                 </p>
             </div>
         </div>
 
-        <!-- Hızlı Aksiyonlar -->
-        <div class="flex flex-col gap-2.5 border-t border-white/10 pt-5 mt-auto">
+        <!-- Hızlı Test Aksiyonları -->
+        <div class="flex flex-col gap-2 border-t border-white/10 pt-5 mt-auto">
             <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Hızlı Test</span>
-            <button id="testMotivationBtn" class="btn-glass w-full py-2.5 px-4 rounded-xl text-sm font-medium text-cyan-300 flex items-center justify-center gap-2 cursor-pointer">
-                <span>✨</span><span>Test Motivasyon</span>
+            <button id="testMotivationBtn" type="button" class="btn-glass w-full py-2.5 px-3.5 rounded-xl text-xs font-medium text-emerald-300 flex items-center justify-center gap-2 cursor-pointer">
+                <span>💬</span><span>Test Motivasyon</span>
             </button>
-            <button id="interactBtn" class="btn-glass w-full py-2.5 px-4 rounded-xl text-sm font-medium text-indigo-300 flex items-center justify-center gap-2 cursor-pointer">
-                <span>🤖</span><span>Nesneyle Etkileşim</span>
+            <button id="interactBtn" type="button" class="btn-glass w-full py-2.5 px-3.5 rounded-xl text-xs font-medium text-cyan-300 flex items-center justify-center gap-2 cursor-pointer">
+                <span>✨</span><span>Nesneyle Etkileşim</span>
             </button>
+        </div>
+    </aside>
+
+    <!-- YANDAN AÇILIR ORTAM & DOĞA SESLERİ MİKSERİ -->
+    <div id="musicBackdrop" class="drawer-backdrop fixed inset-0 z-40"></div>
+    <aside id="musicPanel" class="settings-drawer fixed top-0 left-0 h-full w-80 max-w-[90vw] z-50 flex flex-col p-5 gap-5 overflow-y-auto" style="border-left:none; border-right:1px solid rgba(255,255,255,0.1); transform:translateX(-100%);" aria-label="Ortam ve Doğa Sesleri">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">🎵 Ortam Sesleri</h2>
+                <p id="musicStatusText" class="text-[11px] text-cyan-400/80">Kapalı • Tavsiyeler aktif</p>
+            </div>
+            <button id="closeMusicBtn" class="p-2 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer" aria-label="Müzik panelini kapat">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <button id="toggleMusicModeBtn" class="btn-glow-primary w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer">
+            <span id="musicModeBtnIcon">▶</span>
+            <span id="musicModeBtnLabel">Müzik Modunu Başlat</span>
+        </button>
+
+        <div class="flex flex-col gap-4 pt-2 border-t border-white/10">
+            <p class="text-[11px] text-gray-400 leading-relaxed">
+                Doğa seslerini kendi zevkine göre karıştır. Müzik modu açıkken Kronos ekranında müzik simgesi görünür ve konuşmaz.
+            </p>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-gray-200 font-medium">🌧️ Yağmur Sesi</span>
+                    <span id="volRainLabel" class="font-mono-timer text-cyan-300">60%</span>
+                </div>
+                <input id="volRain" type="range" min="0" max="100" value="60" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-gray-200 font-medium">🌬️ Yumuşak Rüzgar</span>
+                    <span id="volWindLabel" class="font-mono-timer text-indigo-300">35%</span>
+                </div>
+                <input id="volWind" type="range" min="0" max="100" value="35" class="w-full accent-indigo-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-gray-200 font-medium">🔥 Kamp Ateşi / Şömine</span>
+                    <span id="volFireLabel" class="font-mono-timer text-amber-300">25%</span>
+                </div>
+                <input id="volFire" type="range" min="0" max="100" value="25" class="w-full accent-amber-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between text-xs">
+                    <span class="text-gray-200 font-medium">🌲 Gece Ormanı / Ambiyans</span>
+                    <span id="volForestLabel" class="font-mono-timer text-emerald-300">20%</span>
+                </div>
+                <input id="volForest" type="range" min="0" max="100" value="20" class="w-full accent-emerald-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+            </div>
         </div>
     </aside>
 
@@ -955,8 +1106,27 @@
         let timerInterval = null;
         let isRunning = false;
         let speechTimeout = null;
-        let nextMotivationAtMs = getRandomMotivationDelay();
+        let lastFlipH = '00', lastFlipM = '00', lastFlipS = '00';
         const seenDialogues = new Set();
+
+        // --- VARSAYILAN AYARLAR ---
+        const settings = {
+            theme: 'neon',
+            animations: true,
+            sfx: true,
+            tts: true,
+            voiceURI: '',
+            ttsRate: 1.15,
+            ttsPitch: 0.90,
+            motivationIntervalMin: 10
+        };
+        let isMusicMode = false;
+
+        function getRandomMotivationDelay() {
+            const mins = Math.max(1, Number(settings.motivationIntervalMin) || 10);
+            return mins * 60 * 1000;
+        }
+        let nextMotivationAtMs = getRandomMotivationDelay();
 
         const openingGreetings = [
             'Hoş geldin! Bugün odaklanma zamanı.',
@@ -1042,18 +1212,6 @@
             return list;
         })();
 
-        // --- VARSAYILAN AYARLAR ---
-        const settings = {
-            theme: 'neon',
-            animations: true,
-            sfx: true,
-            tts: true,
-            aiVoice: 'Orus',
-            voiceURI: '',
-            ttsRate: 1.15,
-            ttsPitch: 0.90
-        };
-
         // --- DOM ELEMENTLERİ ---
         const bodyEl = document.body;
         const timerCard = document.getElementById('timerCard');
@@ -1061,6 +1219,23 @@
         const lastSavedTimeEl = document.getElementById('lastSavedTime');
         const dialoguePoolBadge = document.getElementById('dialoguePoolBadge');
         const stateLabels = document.querySelectorAll('.timer-state-label');
+
+        // Saat Ekranları
+        const neonTimerDisplay = document.getElementById('neonTimerDisplay');
+        const neonMsDisplay = document.getElementById('neonMsDisplay');
+        const progressRing = document.getElementById('progressRing');
+        const outerOrbit = document.getElementById('outerOrbit');
+
+        const flipHours = document.getElementById('flipHours');
+        const flipMinutes = document.getElementById('flipMinutes');
+        const flipSeconds = document.getElementById('flipSeconds');
+        const flipMsDisplay = document.getElementById('flipMsDisplay');
+
+        const pocketTimerDisplay = document.getElementById('pocketTimerDisplay');
+        const pocketMsDisplay = document.getElementById('pocketMsDisplay');
+        const pocketSecHand = document.getElementById('pocketSecHand');
+        const pocketMinHand = document.getElementById('pocketMinHand');
+        const pocketHourHand = document.getElementById('pocketHourHand');
 
         // Çekmece (Drawer) Elementleri
         const fullscreenBtn = document.getElementById('fullscreenBtn');
@@ -1080,27 +1255,31 @@
         const ttsPitchSlider = document.getElementById('ttsPitchSlider');
         const rateValueLabel = document.getElementById('rateValueLabel');
         const pitchValueLabel = document.getElementById('pitchValueLabel');
+        const motivationIntervalSlider = document.getElementById('motivationIntervalSlider');
+        const intervalValueLabel = document.getElementById('intervalValueLabel');
         const ttsQualityBadge = document.getElementById('ttsQualityBadge');
         const ttsNaturalHint = document.getElementById('ttsNaturalHint');
         const testMotivationBtn = document.getElementById('testMotivationBtn');
         const interactBtn = document.getElementById('interactBtn');
 
-        // Kronometre Ekran & Buton Elementleri
-        const neonTimerDisplay = document.getElementById('neonTimerDisplay');
-        const neonMsDisplay = document.getElementById('neonMsDisplay');
-        const progressRing = document.getElementById('progressRing');
-        const outerOrbit = document.getElementById('outerOrbit');
-        const flipHours = document.getElementById('flipHours');
-        const flipMinutes = document.getElementById('flipMinutes');
-        const flipSeconds = document.getElementById('flipSeconds');
-        const flipMsDisplay = document.getElementById('flipMsDisplay');
-        const pocketTimerDisplay = document.getElementById('pocketTimerDisplay');
-        const pocketMsDisplay = document.getElementById('pocketMsDisplay');
-        const pocketHourHand = document.getElementById('pocketHourHand');
-        const pocketMinHand = document.getElementById('pocketMinHand');
-        const pocketSecHand = document.getElementById('pocketSecHand');
-        let lastFlipH = '00', lastFlipM = '00', lastFlipS = '00';
+        // Müzik Paneli Elementleri
+        const musicBackdrop = document.getElementById('musicBackdrop');
+        const musicPanel = document.getElementById('musicPanel');
+        const closeMusicBtn = document.getElementById('closeMusicBtn');
+        const toggleMusicModeBtn = document.getElementById('toggleMusicModeBtn');
+        const musicModeBtnIcon = document.getElementById('musicModeBtnIcon');
+        const musicModeBtnLabel = document.getElementById('musicModeBtnLabel');
+        const musicStatusText = document.getElementById('musicStatusText');
+        const volRain = document.getElementById('volRain');
+        const volWind = document.getElementById('volWind');
+        const volFire = document.getElementById('volFire');
+        const volForest = document.getElementById('volForest');
+        const volRainLabel = document.getElementById('volRainLabel');
+        const volWindLabel = document.getElementById('volWindLabel');
+        const volFireLabel = document.getElementById('volFireLabel');
+        const volForestLabel = document.getElementById('volForestLabel');
 
+        // Kontrol Butonları
         const startBtn = document.getElementById('startBtn');
         const pauseBtn = document.getElementById('pauseBtn');
         const saveBtn = document.getElementById('saveBtn');
@@ -1118,6 +1297,8 @@
         const cheekRight = document.getElementById('cheekRight');
         const mascotMouth = document.getElementById('mascotMouth');
         const pauseFaceIcon = document.getElementById('pauseFaceIcon');
+        const musicFaceIcon = document.getElementById('musicFaceIcon');
+        const tiredFaceIcon = document.getElementById('tiredFaceIcon');
         const speechBubble = document.getElementById('speechBubble');
         const speechTitle = document.getElementById('speechTitle');
         const speechText = document.getElementById('speechText');
@@ -1152,6 +1333,14 @@
                 osc.stop(audioCtx.currentTime + duration);
             } catch (e) {}
         }
+
+        const sfx = {
+            start: () => { playTone(440, 0.12, 'triangle', 0.07, 660); setTimeout(() => playTone(660, 0.14, 'sine', 0.06, 880), 80); },
+            pause: () => playTone(480, 0.16, 'sine', 0.06, 280),
+            reboot: () => { playTone(520, 0.12, 'sine', 0.05, 160); setTimeout(() => playTone(260, 0.18, 'triangle', 0.06, 740), 220); },
+            save: () => { playTone(587, 0.1, 'sine', 0.06); setTimeout(() => playTone(880, 0.18, 'sine', 0.07), 90); },
+            pop: () => playTone(520, 0.07, 'sine', 0.05, 680)
+        };
 
         // --- HIZLI & SIFIR GECİKMELİ TÜRKÇE SES (TTS) ---
         let lastSpokenText = '';
@@ -1262,18 +1451,8 @@
                 window.speechSynthesis.speak(utter);
             } catch (e) {}
         }
-        const sfx = {
-            start: () => { playTone(440, 0.12, 'triangle', 0.07, 660); setTimeout(() => playTone(660, 0.14, 'sine', 0.06, 880), 80); },
-            pause: () => playTone(480, 0.16, 'sine', 0.06, 280),
-            reboot: () => { playTone(520, 0.12, 'sine', 0.05, 160); setTimeout(() => playTone(260, 0.18, 'triangle', 0.06, 740), 220); },
-            save: () => { playTone(587, 0.1, 'sine', 0.06); setTimeout(() => playTone(880, 0.18, 'sine', 0.07), 90); },
-            pop: () => playTone(520, 0.07, 'sine', 0.05, 680)
-        };
 
         // --- YARDIMCILAR ---
-        function getRandomMotivationDelay() {
-            return (10 + Math.random() * 10) * 60 * 1000;
-        }
         function formatTime(ms) {
             const totalSeconds = Math.floor(ms / 1000);
             const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
@@ -1331,11 +1510,12 @@
             toggleAnimations.checked = !!settings.animations;
             toggleSfx.checked = !!settings.sfx;
             toggleTts.checked = !!settings.tts;
-            if (voiceSelect && settings.aiVoice) voiceSelect.value = settings.aiVoice;
             if (ttsRateSlider) ttsRateSlider.value = settings.ttsRate;
             if (ttsPitchSlider) ttsPitchSlider.value = settings.ttsPitch;
             if (rateValueLabel) rateValueLabel.textContent = `${Number(settings.ttsRate).toFixed(2)}x`;
             if (pitchValueLabel) pitchValueLabel.textContent = `${Number(settings.ttsPitch).toFixed(2)}`;
+            if (motivationIntervalSlider) motivationIntervalSlider.value = settings.motivationIntervalMin || 10;
+            if (intervalValueLabel) intervalValueLabel.textContent = `${settings.motivationIntervalMin || 10} dk`;
             if (dialoguePoolBadge) dialoguePoolBadge.textContent = `${dialoguePool.length.toLocaleString('tr-TR')} diyalog aktif`;
         }
         function spawnAmbientParticles() {
@@ -1371,20 +1551,144 @@
         function setMascotPausedVisual(paused) {
             bodyEl.classList.toggle('timer-paused', paused);
             timerCard.classList.toggle('timer-paused-glow', paused);
+            mascotSvg.classList.toggle('mascot-tired', paused && isMusicMode);
+
             if (paused) {
                 eyesNormal.style.display = 'none';
                 eyesHappy.style.display = 'none';
                 mascotMouth.style.display = 'none';
                 cheekLeft.style.display = 'none';
                 cheekRight.style.display = 'none';
-                pauseFaceIcon.style.display = 'block';
+                musicFaceIcon.style.display = 'none';
+                if (isMusicMode) {
+                    pauseFaceIcon.style.display = 'none';
+                    tiredFaceIcon.style.display = 'block';
+                } else {
+                    tiredFaceIcon.style.display = 'none';
+                    pauseFaceIcon.style.display = 'block';
+                }
             } else {
                 pauseFaceIcon.style.display = 'none';
-                eyesNormal.style.display = 'block';
-                mascotMouth.style.display = 'block';
-                cheekLeft.style.display = 'block';
-                cheekRight.style.display = 'block';
+                tiredFaceIcon.style.display = 'none';
+                if (isMusicMode) {
+                    eyesNormal.style.display = 'none';
+                    eyesHappy.style.display = 'none';
+                    mascotMouth.style.display = 'none';
+                    cheekLeft.style.display = 'none';
+                    cheekRight.style.display = 'none';
+                    musicFaceIcon.style.display = 'block';
+                } else {
+                    musicFaceIcon.style.display = 'none';
+                    eyesNormal.style.display = 'block';
+                    mascotMouth.style.display = 'block';
+                    cheekLeft.style.display = 'block';
+                    cheekRight.style.display = 'block';
+                }
             }
+        }
+
+        // --- ORTAM & DOĞA SESLERİ MİKSERİ (Web Audio API) ---
+        let ambientCtx = null;
+        let ambientNodes = null;
+
+        function createNoiseBuffer(ctx, type = 'pink') {
+            const bufferSize = ctx.sampleRate * 2;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                if (type === 'brown') {
+                    data[i] = (b0 + 0.02 * white) / 1.02;
+                    b0 = data[i];
+                    data[i] *= 2.5;
+                } else {
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+                    b6 = white * 0.115926;
+                }
+            }
+            return buffer;
+        }
+
+        function ensureAmbientAudio() {
+            if (ambientCtx) return;
+            ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const makeLayer = (noiseType, filterType, freq, q) => {
+                const src = ambientCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(ambientCtx, noiseType);
+                src.loop = true;
+                const filter = ambientCtx.createBiquadFilter();
+                filter.type = filterType;
+                filter.frequency.value = freq;
+                filter.Q.value = q;
+                const gain = ambientCtx.createGain();
+                gain.gain.value = 0;
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(ambientCtx.destination);
+                src.start();
+                return gain;
+            };
+            ambientNodes = {
+                rain: makeLayer('pink', 'bandpass', 1200, 0.5),
+                wind: makeLayer('pink', 'lowpass', 380, 1.4),
+                fire: makeLayer('brown', 'lowpass', 260, 0.9),
+                forest: makeLayer('pink', 'highpass', 1800, 0.8)
+            };
+        }
+
+        function updateAmbientVolumes() {
+            if (volRainLabel) volRainLabel.textContent = `${volRain.value}%`;
+            if (volWindLabel) volWindLabel.textContent = `${volWind.value}%`;
+            if (volFireLabel) volFireLabel.textContent = `${volFire.value}%`;
+            if (volForestLabel) volForestLabel.textContent = `${volForest.value}%`;
+            if (!ambientCtx || !ambientNodes) return;
+            const now = ambientCtx.currentTime;
+            const isPaused = !isRunning && elapsedTime > 0;
+            const mult = (isMusicMode && !isPaused) ? 1 : 0;
+            ambientNodes.rain.gain.setTargetAtTime((volRain.value / 100) * 0.35 * mult, now, 0.12);
+            ambientNodes.wind.gain.setTargetAtTime((volWind.value / 100) * 0.45 * mult, now, 0.12);
+            ambientNodes.fire.gain.setTargetAtTime((volFire.value / 100) * 0.38 * mult, now, 0.12);
+            ambientNodes.forest.gain.setTargetAtTime((volForest.value / 100) * 0.08 * mult, now, 0.12);
+        }
+
+        function setMusicMode(enabled) {
+            isMusicMode = enabled;
+            mascotWrapper.classList.toggle('music-active', enabled);
+            if (enabled) {
+                stopSpeech();
+                hideSpeechBubble();
+                ensureAmbientAudio();
+                if (ambientCtx.state === 'suspended') ambientCtx.resume();
+                musicModeBtnIcon.textContent = '⏸';
+                musicModeBtnLabel.textContent = 'Müzik Modunu Durdur';
+                musicStatusText.textContent = (!isRunning && elapsedTime > 0)
+                    ? 'Beklemede • Kronometre duraklatıldı'
+                    : 'Açık • Tavsiyeler sessizde';
+                mascotWrapper.title = 'Müziği kapatmak için tıkla';
+            } else {
+                musicModeBtnIcon.textContent = '▶';
+                musicModeBtnLabel.textContent = 'Müzik Modunu Başlat';
+                musicStatusText.textContent = 'Kapalı • Tavsiyeler aktif';
+                mascotWrapper.title = 'Ortam sesleri için tıkla!';
+            }
+            updateAmbientVolumes();
+            setMascotPausedVisual(!isRunning && elapsedTime > 0);
+        }
+
+        function openMusicPanel() {
+            musicBackdrop.classList.add('open');
+            musicPanel.style.transform = 'translateX(0)';
+        }
+        function closeMusicPanel() {
+            musicBackdrop.classList.remove('open');
+            musicPanel.style.transform = 'translateX(-100%)';
         }
 
         function triggerMascotExcite() {
@@ -1405,7 +1709,7 @@
 
         function triggerMascotHappy(duration = 2500) {
             if (!settings.animations) return;
-            if (pauseFaceIcon.style.display === 'block') return;
+            if (pauseFaceIcon.style.display === 'block' || isMusicMode) return;
             mascotSvg.classList.remove('mascot-happy', 'mascot-interact-left', 'mascot-interact-right', 'mascot-interact-curious');
             void mascotSvg.offsetWidth;
             mascotSvg.classList.add('mascot-happy');
@@ -1416,7 +1720,7 @@
 
             setTimeout(() => {
                 mascotSvg.classList.remove('mascot-happy');
-                if (pauseFaceIcon.style.display !== 'block') {
+                if (pauseFaceIcon.style.display !== 'block' && !isMusicMode) {
                     eyesNormal.style.display = 'block';
                     eyesHappy.style.display = 'none';
                     mascotMouth.setAttribute('d', 'M54 66 Q60 71 66 66');
@@ -1443,6 +1747,7 @@
         }
 
         function triggerRandomMotivation() {
+            if (isMusicMode) return;
             if (seenDialogues.size >= dialoguePool.length) seenDialogues.clear();
             let idx = Math.floor(Math.random() * dialoguePool.length);
             while (seenDialogues.has(idx)) idx = (idx + 1) % dialoguePool.length;
@@ -1452,6 +1757,7 @@
         }
 
         function interactWithObject(key) {
+            if (isMusicMode) return;
             const keys = Object.keys(objectInteractions);
             const chosenKey = key || keys[Math.floor(Math.random() * keys.length)];
             const info = objectInteractions[chosenKey];
@@ -1507,7 +1813,7 @@
             pocketMinHand.style.transform = `rotate(${((elapsedTime % 3600000) / 3600000) * 360}deg)`;
             pocketHourHand.style.transform = `rotate(${((elapsedTime % 43200000) / 43200000) * 360}deg)`;
 
-            if (isRunning && elapsedTime >= nextMotivationAtMs) {
+            if (isRunning && !isMusicMode && elapsedTime >= nextMotivationAtMs) {
                 triggerRandomMotivation();
                 nextMotivationAtMs = elapsedTime + getRandomMotivationDelay();
             }
@@ -1520,6 +1826,8 @@
             setMascotPausedVisual(false);
             triggerMascotExcite();
             isRunning = true;
+            updateAmbientVolumes();
+            if (isMusicMode) musicStatusText.textContent = 'Açık • Tavsiyeler sessizde';
             startTime = Date.now() - elapsedTime;
             timerInterval = setInterval(() => {
                 elapsedTime = Date.now() - startTime;
@@ -1541,6 +1849,8 @@
             timerCard.classList.remove('timer-glow-active');
             outerOrbit.classList.remove('orbit-spin');
             setMascotPausedVisual(true);
+            updateAmbientVolumes();
+            if (isMusicMode) musicStatusText.textContent = 'Beklemede • Kronometre duraklatıldı';
             setStateLabel('Beklemede', 'text-amber-300 font-semibold');
             statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24] shrink-0';
             startBtn.classList.remove('opacity-50', 'pointer-events-none');
@@ -1565,8 +1875,10 @@
             const t = formatTime(elapsedTime);
             try {
                 localStorage.setItem(STORAGE_TIME_KEY, t.full);
-                lastSavedTimeEl.textContent = t.full;
-                showSpeechBubble(`Harikasın! En son süren ${t.full} olarak hafızaya alındı.`, 5000, true, true);
+                if (lastSavedTimeEl) lastSavedTimeEl.textContent = t.full;
+                if (!isMusicMode) {
+                    showSpeechBubble(`Harikasın! En son süren ${t.full} olarak hafızaya alındı.`, 5000, true, true);
+                }
                 showToast(`Kaydedildi: ${t.full}`);
             } catch (e) {
                 showToast('Kayıt sırasında hata oluştu.');
@@ -1578,6 +1890,11 @@
         pauseBtn.addEventListener('click', pauseTimer);
         saveBtn.addEventListener('click', saveTimer);
         resetBtn.addEventListener('click', resetTimer);
+
+        bubbleSpeakBtn.addEventListener('click', () => {
+            if (lastSpokenText) speakText(lastSpokenText, true);
+        });
+        closeSpeechBtn.addEventListener('click', hideSpeechBubble);
 
         function updateFullscreenIcons() {
             const isFs = !!document.fullscreenElement;
@@ -1652,26 +1969,46 @@
             saveSettings();
         });
 
-        testMotivationBtn.addEventListener('click', () => { closeDrawer(); triggerRandomMotivation(); });
-        interactBtn.addEventListener('click', () => { closeDrawer(); interactWithObject(); });
-        mascotWrapper.addEventListener('click', triggerRandomMotivation);
-        closeSpeechBtn.addEventListener('click', () => { stopSpeech(); hideSpeechBubble(); });
+        motivationIntervalSlider.addEventListener('input', (e) => {
+            settings.motivationIntervalMin = parseInt(e.target.value, 10) || 10;
+            intervalValueLabel.textContent = `${settings.motivationIntervalMin} dk`;
+            nextMotivationAtMs = elapsedTime + getRandomMotivationDelay();
+            saveSettings();
+        });
 
-        bubbleSpeakBtn.addEventListener('click', () => {
-            const isSpeaking = 'speechSynthesis' in window && window.speechSynthesis.speaking;
-            if (isSpeaking) {
-                stopSpeech();
-            } else if (lastSpokenText) {
-                speakText(lastSpokenText, true);
+        // Müzik Paneli ve Kronos Tıklama (Kapalıysa menü aç, açıksa direkt kapat)
+        closeMusicBtn.addEventListener('click', closeMusicPanel);
+        musicBackdrop.addEventListener('click', closeMusicPanel);
+        toggleMusicModeBtn.addEventListener('click', () => {
+            sfx.pop();
+            setMusicMode(!isMusicMode);
+        });
+        [volRain, volWind, volFire, volForest].forEach(slider => {
+            slider.addEventListener('input', updateAmbientVolumes);
+        });
+        mascotWrapper.addEventListener('click', () => {
+            sfx.pop();
+            if (isMusicMode) {
+                setMusicMode(false);
+                showToast('Müzik kapatıldı');
+            } else {
+                openMusicPanel();
             }
         });
+
+        if (testMotivationBtn) {
+            testMotivationBtn.addEventListener('click', () => { closeDrawer(); triggerRandomMotivation(); });
+        }
+        if (interactBtn) {
+            interactBtn.addEventListener('click', () => { closeDrawer(); interactWithObject(); });
+        }
 
         Object.entries(envObjects).forEach(([key, el]) => {
             el.addEventListener('click', () => interactWithObject(key));
         });
 
         setInterval(() => {
-            if (Math.random() > 0.35 && speechBubble.classList.contains('speech-hidden')) {
+            if (!isMusicMode && Math.random() > 0.35 && speechBubble.classList.contains('speech-hidden')) {
                 interactWithObject();
             }
         }, 28000);
@@ -1681,7 +2018,7 @@
             spawnAmbientParticles();
             try {
                 const savedTime = localStorage.getItem(STORAGE_TIME_KEY);
-                if (savedTime) lastSavedTimeEl.textContent = savedTime;
+                if (savedTime && lastSavedTimeEl) lastSavedTimeEl.textContent = savedTime;
                 const savedSettings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || 'null');
                 if (savedSettings) Object.assign(settings, savedSettings);
             } catch (e) {}
@@ -1689,7 +2026,6 @@
             applySettings();
             updateUI();
 
-            // Sakin uyanış/selamlama animasyonu + göz kırpma
             if (settings.animations) {
                 mascotSvg.classList.add('mascot-wakeup');
                 setTimeout(triggerQuickBlink, 450);
