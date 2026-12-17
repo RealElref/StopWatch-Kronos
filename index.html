@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kronos - 3 Temalı Kronometre & Etkileşimli Motivasyon Asistanı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, JetBrains Mono, Oswald & Cinzel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-main: #060608;
+            --card-bg: rgba(16, 16, 22, 0.76);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --accent-primary: #818cf8;
+            --accent-secondary: #22d3ee;
+            --accent-glow: rgba(99, 102, 241, 0.25);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, rgba(6, 182, 212, 0.11) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, #0d0d14 0%, #040406 100%);
+            color: #f3f4f6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+        }
+
+        body[data-theme="flip"] {
+            background-image:
+                radial-gradient(circle at 50% 25%, rgba(60, 62, 70, 0.18) 0%, transparent 50%),
+                radial-gradient(circle at 50% 85%, rgba(255, 255, 255, 0.04) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, #101012 0%, #050506 100%);
+        }
+
+        body[data-theme="pocket"] {
+            background-image:
+                radial-gradient(circle at 50% 20%, rgba(217, 160, 91, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 20% 85%, rgba(161, 98, 7, 0.10) 0%, transparent 45%),
+                radial-gradient(circle at 50% 50%, #120f0b 0%, #050403 100%);
+        }
+
+        /* Bekleme / Duraklatma Modu: Hafif Sarı (Kehribar) Ambiyans */
+        body.timer-paused {
+            background-image:
+                radial-gradient(circle at 50% 22%, rgba(251, 191, 36, 0.18) 0%, transparent 48%),
+                radial-gradient(circle at 18% 80%, rgba(245, 158, 11, 0.11) 0%, transparent 46%),
+                radial-gradient(circle at 50% 50%, #120f08 0%, #050403 100%) !important;
+        }
+        .timer-paused-glow {
+            border-color: rgba(251, 191, 36, 0.35) !important;
+            box-shadow: 0 0 35px rgba(251, 191, 36, 0.18), 0 0 75px rgba(245, 158, 11, 0.08), inset 0 1px 0 rgba(253, 230, 138, 0.12) !important;
+        }
+
+        .font-mono-timer {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .font-flip {
+            font-family: 'Oswald', sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Animasyonlar Kapalı Modu */
+        body.animations-off *,
+        body.animations-off *::before,
+        body.animations-off *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+        body.animations-off #particleLayer {
+            opacity: 0.18;
+        }
+
+        /* Arka Plan Parçacık Efekti */
+        .ambient-particle {
+            position: fixed;
+            border-radius: 9999px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.25;
+            animation: driftUp linear infinite;
+        }
+        @keyframes driftUp {
+            0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+            20% { opacity: 0.35; }
+            80% { opacity: 0.2; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        /* Glassmorphism Kart */
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        /* Yandan Açılır Ayarlar Menüsü (Slide-over Drawer) */
+        .drawer-backdrop {
+            background: rgba(2, 3, 8, 0.65);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .settings-drawer {
+            background: rgba(12, 13, 20, 0.9);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85);
+            transform: translateX(100%);
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .settings-drawer.open {
+            transform: translateX(0);
+        }
+
+        /* Toggle Switch */
+        .toggle-track {
+            width: 44px;
+            height: 24px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            position: relative;
+            transition: background 0.25s ease, border-color 0.25s ease;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .toggle-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #e5e7eb;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        input:checked + .toggle-track {
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            border-color: rgba(103, 232, 249, 0.5);
+        }
+        input:checked + .toggle-track .toggle-thumb {
+            transform: translateX(20px);
+            background: #ffffff;
+        }
+
+        /* Tema Seçici Butonları */
+        .theme-btn {
+            transition: all 0.22s ease;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.03);
+        }
+        .theme-btn.active {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(6, 182, 212, 0.22));
+            color: #fff;
+            border-color: rgba(129, 140, 248, 0.55);
+            box-shadow: 0 0 16px rgba(99, 102, 241, 0.22);
+        }
+        body[data-theme="flip"] .theme-btn.active {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(148, 163, 184, 0.12));
+            border-color: rgba(255, 255, 255, 0.35);
+        }
+        body[data-theme="pocket"] .theme-btn.active {
+            background: linear-gradient(135deg, rgba(217, 160, 91, 0.28), rgba(146, 64, 14, 0.22));
+            border-color: rgba(245, 158, 11, 0.5);
+            color: #fef3c7;
+        }
+
+        /* Aktif Kronometre Nabız Efekti */
+        .timer-glow-active {
+            animation: cardPulse 3s ease-in-out infinite;
+        }
+        @keyframes cardPulse {
+            0%, 100% { box-shadow: 0 0 28px rgba(99, 102, 241, 0.2), 0 0 60px rgba(6, 182, 212, 0.08); }
+            50% { box-shadow: 0 0 46px rgba(99, 102, 241, 0.34), 0 0 85px rgba(6, 182, 212, 0.2); }
+        }
+        body[data-theme="flip"] .timer-glow-active {
+            animation: flipPulse 3s ease-in-out infinite;
+        }
+        @keyframes flipPulse {
+            0%, 100% { box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(255, 255, 255, 0.04); }
+            50% { box-shadow: 0 20px 55px rgba(0, 0, 0, 0.9), 0 0 32px rgba(255, 255, 255, 0.09); }
+        }
+        body[data-theme="pocket"] .timer-glow-active {
+            animation: pocketPulse 3s ease-in-out infinite;
+        }
+        @keyframes pocketPulse {
+            0%, 100% { box-shadow: 0 0 28px rgba(217, 160, 91, 0.2), 0 0 60px rgba(180, 83, 9, 0.09); }
+            50% { box-shadow: 0 0 44px rgba(217, 160, 91, 0.35), 0 0 85px rgba(180, 83, 9, 0.18); }
+        }
+
+        /* ================= TEMA 1: OBSİDYEN NEON ================= */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.1s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+        }
+        .orbit-spin {
+            animation: spinSlow 14s linear infinite;
+            transform-origin: 50% 50%;
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ================= TEMA 2: FLİP SAAT ================= */
+        .flip-clock-deck {
+            background: linear-gradient(180deg, #1b1c20 0%, #111215 100%);
+            border: 1px solid #2c2e35;
+            box-shadow: 0 22px 45px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .flip-hinge-roller {
+            background: linear-gradient(180deg, #0d0e11 0%, #2a2c33 35%, #16171b 70%, #09090b 100%);
+            border: 1px solid #26282f;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,0.08), 0 4px 10px rgba(0,0,0,0.8);
+        }
+        .flip-unit {
+            position: relative;
+            background: linear-gradient(180deg, #1c1d22 0%, #131418 49%, #0d0e11 51%, #17181c 100%);
+            border: 1px solid #2e3038;
+            border-radius: 14px;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+            perspective: 500px;
+            overflow: hidden;
+        }
+        .flip-unit::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: 50%;
+            height: 2.5px;
+            background: linear-gradient(90deg, #050506 0%, #000 50%, #050506 100%);
+            transform: translateY(-50%);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07);
+            z-index: 5;
+        }
+        .flip-unit::before {
+            content: '';
+            position: absolute;
+            left: 4px; right: 4px; top: 50%;
+            height: 12px;
+            transform: translateY(-50%);
+            background:
+                radial-gradient(circle at left center, #08080a 4px, transparent 5px),
+                radial-gradient(circle at right center, #08080a 4px, transparent 5px);
+            z-index: 6;
+            pointer-events: none;
+        }
+        .flip-digit {
+            display: inline-block;
+            color: #f4f5f7;
+            letter-spacing: 0.04em;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+            transform-style: preserve-3d;
+        }
+        .flip-animate {
+            animation: flapFlip 0.42s cubic-bezier(0.3, 0.1, 0.25, 1);
+        }
+        @keyframes flapFlip {
+            0% { transform: rotateX(0deg); filter: brightness(1); }
+            45% { transform: rotateX(-78deg); filter: brightness(0.65); }
+            55% { transform: rotateX(78deg); filter: brightness(1.15); }
+            100% { transform: rotateX(0deg); filter: brightness(1); }
+        }
+        .flip-ms-pill {
+            background: #141519;
+            border: 1px solid #2b2d34;
+        }
+
+        /* ================= TEMA 3: CEP SAATİ ================= */
+        .pocket-crown {
+            background: linear-gradient(90deg, #5c3d1e 0%, #c89650 32%, #f0cf8f 52%, #b07d38 76%, #4a2e14 100%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.4);
+        }
+        .pocket-bezel {
+            background: conic-gradient(from 120deg, #5c3d1e, #d4a159, #6e4822, #f1d292, #855a2c, #4a2e14, #d4a159, #5c3d1e);
+            box-shadow: 0 24px 55px rgba(0, 0, 0, 0.88), inset 0 2px 6px rgba(255, 232, 185, 0.45), inset 0 -4px 10px rgba(30, 18, 8, 0.85);
+        }
+        .pocket-dial {
+            background: radial-gradient(circle at 50% 40%, #241e17 0%, #14100c 68%, #0a0806 100%);
+            box-shadow: inset 0 8px 25px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(212, 161, 89, 0.25);
+        }
+        .watch-hand {
+            transform-origin: bottom center;
+            transition: transform 0.08s linear;
+        }
+
+        /* ================= MASKOT & ÇEVRE NESNELERİ ================= */
+        .mascot-stage {
+            position: relative;
+            width: min(100%, 340px);
+            height: 152px;
+        }
+        /* Açılış: Sakin, akıcı uyanış ve hafif selamlama (kafa eğme) */
+        .mascot-wakeup {
+            animation: calmWakeUp 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes calmWakeUp {
+            0% { opacity: 0; transform: translateY(14px) scale(0.95) rotate(0deg); filter: brightness(0.7); }
+            45% { opacity: 1; transform: translateY(0) scale(1.01) rotate(-4deg); filter: brightness(1.06); }
+            72% { opacity: 1; transform: translateY(-2px) scale(1) rotate(3deg); filter: brightness(1.02); }
+            100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); filter: brightness(1); }
+        }
+        .mascot-float {
+            animation: floatY 3.6s ease-in-out infinite;
+        }
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        .mascot-eye {
+            transform-origin: center;
+            animation: blink 4.2s infinite;
+        }
+        .mascot-quick-blink {
+            animation: quickBlink 0.35s ease-in-out 2 !important;
+        }
+        @keyframes blink {
+            0%, 45%, 49%, 100% { transform: scaleY(1); }
+            47% { transform: scaleY(0.1); }
+        }
+        @keyframes quickBlink {
+            0%, 100% { transform: scaleY(1); }
+            50% { transform: scaleY(0.08); }
+        }
+        .antenna-glow {
+            animation: antennaPulse 2s ease-in-out infinite;
+        }
+        @keyframes antennaPulse {
+            0%, 100% { opacity: 0.7; filter: drop-shadow(0 0 4px #38bdf8); }
+            50% { opacity: 1; filter: drop-shadow(0 0 12px #818cf8); }
+        }
+
+        /* Konuşma Animasyonu */
+        .mascot-talking {
+            animation: talkBounce 0.45s ease-in-out infinite alternate !important;
+            filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.65));
+        }
+        @keyframes talkBounce {
+            0% { transform: translateY(0px) rotate(-2deg) scale(1); }
+            100% { transform: translateY(-6px) rotate(2deg) scale(1.04); }
+        }
+        .mascot-talking .antenna-glow {
+            fill: #67e8f9;
+            filter: drop-shadow(0 0 16px #22d3ee) !important;
+        }
+
+        /* Motivasyon Sevinme / Parlama Animasyonu */
+        .mascot-happy {
+            animation: happyJump 0.58s cubic-bezier(0.28, 0.84, 0.42, 1) 2 !important;
+            filter: drop-shadow(0 0 18px rgba(52, 211, 153, 0.75));
+        }
+        @keyframes happyJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            35% { transform: translateY(-16px) scale(1.08) rotate(-4deg); }
+            65% { transform: translateY(-5px) scale(1.04) rotate(4deg); }
+        }
+
+        /* Nesnelere Yönlü Gerçek Etkileşim Animasyonları */
+        .mascot-interact-left {
+            animation: leanInteractLeft 1.25s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+            filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.7));
+        }
+        @keyframes leanInteractLeft {
+            0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+            25%, 65% { transform: translateX(-20px) translateY(-4px) rotate(-13deg) scale(1.06); }
+            45% { transform: translateX(-24px) translateY(-8px) rotate(-16deg) scale(1.09); }
+        }
+        .mascot-interact-right {
+            animation: leanInteractRight 1.25s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+            filter: drop-shadow(0 0 16px rgba(129, 140, 248, 0.7));
+        }
+        @keyframes leanInteractRight {
+            0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+            25%, 65% { transform: translateX(20px) translateY(-4px) rotate(13deg) scale(1.06); }
+            45% { transform: translateX(24px) translateY(-8px) rotate(16deg) scale(1.09); }
+        }
+        .mascot-interact-curious {
+            animation: curiousInteract 1.15s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+            filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.7));
+        }
+        @keyframes curiousInteract {
+            0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+            35% { transform: translateY(-10px) rotate(7deg) scale(1.07); }
+            65% { transform: translateY(-6px) rotate(-5deg) scale(1.05); }
+        }
+
+        /* Başlat Heyecan Animasyonu (Sağa-Sola Hareket) */
+        .mascot-excite {
+            animation: exciteWiggle 0.42s ease-in-out 3 !important;
+            filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.8));
+        }
+        @keyframes exciteWiggle {
+            0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+            25% { transform: translateX(-12px) rotate(-10deg) scale(1.06); }
+            50% { transform: translateX(0) rotate(0deg) translateY(-6px) scale(1.08); }
+            75% { transform: translateX(12px) rotate(10deg) scale(1.06); }
+        }
+
+        /* Sıfırla: Kapatıp Yeniden Açma (Reboot) Animasyonu */
+        .mascot-reboot {
+            animation: powerCycle 1.05s cubic-bezier(0.22, 1, 0.36, 1) 1 !important;
+        }
+        @keyframes powerCycle {
+            0% { transform: scale(1); filter: brightness(1); opacity: 1; }
+            22% { transform: scaleY(0.06) scaleX(1.12); filter: brightness(2.2); opacity: 0.9; }
+            42% { transform: scale(0.02); filter: brightness(0.2); opacity: 0.15; }
+            58% { transform: scale(0.02); filter: brightness(0.2); opacity: 0.15; }
+            78% { transform: scaleY(0.08) scaleX(1.1); filter: brightness(2.1); opacity: 0.95; }
+            100% { transform: scale(1); filter: brightness(1); opacity: 1; }
+        }
+
+        /* Çevre Nesneleri */
+        .env-obj {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1), filter 0.3s ease;
+            user-select: none;
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
+        }
+        .env-obj:hover { transform: scale(1.22); }
+        .obj-float-1 { animation: objBob1 4.1s ease-in-out infinite; }
+        .obj-float-2 { animation: objBob2 4.8s ease-in-out infinite; }
+        .obj-float-3 { animation: objBob3 3.7s ease-in-out infinite; }
+        .obj-spin { animation: spinSlow 9s linear infinite; }
+
+        @keyframes objBob1 {
+            0%, 100% { transform: translateY(0px) rotate(-4deg); }
+            50% { transform: translateY(-9px) rotate(4deg); }
+        }
+        @keyframes objBob2 {
+            0%, 100% { transform: translateY(0px) rotate(5deg); }
+            50% { transform: translateY(-11px) rotate(-5deg); }
+        }
+        @keyframes objBob3 {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-8px) scale(1.08); }
+        }
+        .env-obj.prop-pop {
+            filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.95)) brightness(1.35);
+            z-index: 25;
+            animation: propPopAnim 0.65s ease-in-out 2 !important;
+        }
+        @keyframes propPopAnim {
+            0%, 100% { transform: scale(1.18) rotate(0deg); }
+            25% { transform: scale(1.48) rotate(-14deg) translateY(-8px); }
+            75% { transform: scale(1.44) rotate(14deg) translateY(-4px); }
+        }
+
+        /* Konuşma Balonu */
+        .speech-bubble {
+            transition: opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1), transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+            transform-origin: bottom center;
+        }
+        .speech-hidden {
+            opacity: 0;
+            transform: translateY(10px) scale(0.92);
+            pointer-events: none;
+        }
+        .speech-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        /* Buton Efektleri */
+        .btn-glow-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%);
+            box-shadow: 0 4px 18px rgba(79, 70, 229, 0.4);
+            transition: all 0.22s ease;
+        }
+        body[data-theme="flip"] .btn-glow-primary {
+            background: linear-gradient(135deg, #374151 0%, #111827 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        }
+        body[data-theme="pocket"] .btn-glow-primary {
+            background: linear-gradient(135deg, #b45309 0%, #d9a05b 100%);
+            color: #140f09;
+            box-shadow: 0 4px 20px rgba(217, 160, 91, 0.35);
+        }
+        .btn-glow-primary:hover { transform: translateY(-2px); filter: brightness(1.08); }
+        .btn-glow-primary:active { transform: translateY(0); }
+
+        .btn-glass {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+        .btn-glass:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.22);
+            transform: translateY(-2px);
+        }
+        .btn-glass:active { transform: translateY(0); }
+
+        /* Tema Görünüm Geçişi */
+        .theme-view { display: none; }
+        .theme-view.active {
+            display: flex;
+            animation: fadeScaleIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes fadeScaleIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body data-theme="neon" class="flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Arka Plan Ambient Parçacık Konteyneri -->
+    <div id="particleLayer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Ana Konteyner -->
+    <main class="relative z-10 w-full max-w-2xl flex flex-col items-center gap-4 sm:gap-5">
+
+        <!-- Üst Başlık, Son Kaydedilen ve Ayarlar Butonu -->
+        <header class="w-full flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0" id="statusDot"></span>
+                <h1 class="text-base sm:text-lg font-bold tracking-wide text-gray-100 truncate">
+                    KRONOS <span class="text-[11px] font-medium text-indigo-400 ml-1 tracking-widest uppercase hidden sm:inline">Odak</span>
+                </h1>
+            </div>
+
+                <!-- Tam Ekran Butonu -->
+                <button id="fullscreenBtn" class="glass-card hover:bg-white/10 transition-colors rounded-full p-2 sm:px-2.5 sm:py-1.5 flex items-center justify-center text-gray-200 cursor-pointer" title="Tam Ekran" aria-label="Tam ekran modunu aç veya kapat">
+                    <svg id="fsEnterIcon" class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"></path>
+                    </svg>
+                    <svg id="fsExitIcon" class="w-4 h-4 text-amber-300 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"></path>
+                    </svg>
+                </button>
+
+                <!-- Ayarlar Butonu -->
+                <button id="openSettingsBtn" class="glass-card hover:bg-white/10 transition-colors rounded-full p-2 sm:px-3 sm:py-1.5 flex items-center gap-1.5 text-xs sm:text-sm font-medium text-gray-200 cursor-pointer" aria-label="Ayarlar menüsünü aç">
+                    <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Ayarlar</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Maskot ve Çevre Nesneleri Sahnesi -->
+        <section class="w-full flex flex-col items-center relative">
+            <!-- Konuşma Balonu -->
+            <div id="speechBubble" class="speech-bubble speech-hidden relative z-30 max-w-md w-full mb-1 glass-card rounded-2xl px-4 py-3 border border-cyan-400/30 shadow-[0_10px_35px_rgba(6,182,212,0.16)]">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p id="speechTitle" class="text-[11px] font-bold uppercase tracking-wider text-cyan-400 mb-0.5">Kronos Notları</p>
+                        <p id="speechText" class="text-xs sm:text-sm text-gray-200 leading-relaxed">
+                            Hazırsan başlayalım! Etraftaki nesnelere de tıklayabilirsin.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <!-- Sesli Oku / Sustur İkonu -->
+                        <button id="bubbleSpeakBtn" class="text-cyan-400 hover:text-cyan-200 transition-colors p-1 rounded-lg hover:bg-white/5 cursor-pointer" title="Sesli Oku / Sustur" aria-label="Sesli Oku veya Sustur">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                            </svg>
+                        </button>
+                        <button id="closeSpeechBtn" class="text-gray-500 hover:text-gray-200 transition-colors p-1 rounded-lg hover:bg-white/5 cursor-pointer" aria-label="Balonu kapat">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="w-3 h-3 bg-[#101016] border-r border-b border-cyan-400/30 rotate-45 absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>
+            </div>
+
+            <!-- Etkileşimli Sahne (5 Nesne + Kronos Maskotu) -->
+            <div class="mascot-stage flex items-center justify-center">
+                <!-- SOL NESNE 1: Enerji Kahvesi -->
+                <button id="objCoffee" class="env-obj obj-float-1 left-2 sm:left-4 bottom-4" title="Enerji Kahvesi" aria-label="Kahve ile etkileşim">
+                    <svg class="w-9 h-9 sm:w-10 sm:h-10" viewBox="0 0 48 48" fill="none">
+                        <path d="M10 18h22v14a8 8 0 01-8 8h-6a8 8 0 01-8-8V18z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                        <path d="M32 21h3a5 5 0 010 10h-3" stroke="#38bdf8" stroke-width="2"/>
+                        <rect x="13" y="21" width="16" height="5" rx="2" fill="#0ea5e9" opacity="0.65"/>
+                        <path d="M17 13c0-2 2-2 2-4M23 13c0-2 2-2 2-4" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+                    </svg>
+                </button>
+
+                <!-- SOL NESNE 2: Parlayan Yıldız -->
+                <button id="objStar" class="env-obj obj-float-2 left-10 sm:left-16 top-2" title="Odak Yıldızı" aria-label="Yıldız ile etkileşim">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 36 36" fill="none">
+                        <path d="M18 3l3.9 9.5L32 13.4l-7.6 6.7 2.3 10L18 24.8 9.3 30.1l2.3-10L4 13.4l10.1-.9L18 3z" fill="#fbbf24" fill-opacity="0.25" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+
+                <!-- SAĞ NESNE 1: Dönen Çark -->
+                <button id="objGear" class="env-obj obj-spin right-9 sm:right-14 top-2" title="Zaman Çarkı" aria-label="Çark ile etkileşim">
+                    <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 40 40" fill="none">
+                        <circle cx="20" cy="20" r="7" stroke="#a5b4fc" stroke-width="2.2" fill="#1e1b4b"/>
+                        <circle cx="20" cy="20" r="12" stroke="#818cf8" stroke-width="3" stroke-dasharray="4 4.5"/>
+                    </svg>
+                </button>
+
+                <!-- SAĞ NESNE 2: Enerji Küresi -->
+                <button id="objOrb" class="env-obj obj-float-3 right-2 sm:right-4 bottom-12" title="Enerji Küresi" aria-label="Küre ile etkileşim">
+                    <svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 40 40" fill="none">
+                        <circle cx="20" cy="20" r="11" fill="url(#orbGrad)" stroke="#22d3ee" stroke-width="1.8"/>
+                        <ellipse cx="16" cy="15" rx="3.5" ry="2" fill="#ecfeff" opacity="0.7" transform="rotate(-25 16 15)"/>
+                        <defs>
+                            <radialGradient id="orbGrad" cx="35%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#67e8f9"/>
+                                <stop offset="65%" stop-color="#4f46e5" stop-opacity="0.7"/>
+                                <stop offset="100%" stop-color="#0f172a"/>
+                            </radialGradient>
+                        </defs>
+                    </svg>
+                </button>
+
+                <!-- SAĞ ALT NESNE 3: Kronos Not Pad -->
+                <button id="objPad" class="env-obj obj-float-2 right-10 sm:right-16 bottom-1" title="Kronos Notları" aria-label="Not pad ile etkileşim">
+                    <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 36 36" fill="none">
+                        <rect x="6" y="7" width="24" height="22" rx="4" fill="#0f172a" stroke="#34d399" stroke-width="2"/>
+                        <line x1="11" y1="14" x2="25" y2="14" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="11" y1="19" x2="21" y2="19" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="11" y1="24" x2="17" y2="24" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+
+                <!-- MERKEZ: Şirin SVG Robot Maskot (Kronos) -->
+                <div class="relative flex items-center justify-center cursor-pointer z-10" id="mascotWrapper" title="Kronos'a tıkla!">
+                    <div class="absolute -bottom-1 w-16 h-3 bg-indigo-500/30 blur-md rounded-full"></div>
+                    <svg id="mascotSvg" class="w-24 h-24 sm:w-28 sm:h-28 mascot-float transition-transform duration-500" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="bodyGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#2e3148"/>
+                                <stop offset="100%" stop-color="#141521"/>
+                            </linearGradient>
+                            <linearGradient id="visorGrad" x1="25" y1="35" x2="95" y2="80" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#090a10"/>
+                                <stop offset="100%" stop-color="#171928"/>
+                            </linearGradient>
+                            <linearGradient id="glowRim" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#818cf8"/>
+                                <stop offset="100%" stop-color="#22d3ee"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Anten -->
+                        <line x1="60" y1="26" x2="60" y2="13" stroke="url(#glowRim)" stroke-width="3.5" stroke-linecap="round"/>
+                        <circle class="antenna-glow" cx="60" cy="11" r="5" fill="#38bdf8"/>
+                        <!-- Kulaklıklar -->
+                        <rect x="14" y="47" width="10" height="24" rx="5" fill="#1e2235" stroke="#6366f1" stroke-width="1.5"/>
+                        <rect x="96" y="47" width="10" height="24" rx="5" fill="#1e2235" stroke="#6366f1" stroke-width="1.5"/>
+                        <!-- Ana Kafa -->
+                        <rect x="22" y="26" width="76" height="64" rx="26" fill="url(#bodyGrad)" stroke="url(#glowRim)" stroke-width="2.2"/>
+                        <!-- Yüz Ekranı -->
+                        <rect x="30" y="36" width="60" height="42" rx="16" fill="url(#visorGrad)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+                        <!-- Allıklar -->
+                        <ellipse id="cheekLeft" cx="40" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.45"/>
+                        <ellipse id="cheekRight" cx="80" cy="64" rx="4.5" ry="2.2" fill="#f472b6" opacity="0.45"/>
+                        <!-- Normal Gözler -->
+                        <g id="eyesNormal">
+                            <ellipse id="eyeLeft" class="mascot-eye" cx="46" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
+                            <circle cx="44" cy="51.5" r="2" fill="#e0f2fe"/>
+                            <ellipse id="eyeRight" class="mascot-eye" cx="74" cy="54" rx="5.5" ry="7" fill="#38bdf8"/>
+                            <circle cx="72" cy="51.5" r="2" fill="#e0f2fe"/>
+                        </g>
+                        <!-- Mutlu Gözler -->
+                        <g id="eyesHappy" style="display: none;">
+                            <path d="M40 56 Q46 47 52 56" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                            <path d="M68 56 Q74 47 80 56" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+                        </g>
+                        <!-- Ağız -->
+                        <path id="mascotMouth" d="M54 66 Q60 71 66 66" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+                        <!-- Bekleme / Duraklatma İşareti (||) -->
+                        <g id="pauseFaceIcon" style="display: none;">
+                            <rect x="47" y="45" width="8" height="24" rx="4" fill="#fbbf24" opacity="0.95"/>
+                            <rect x="65" y="45" width="8" height="24" rx="4" fill="#fbbf24" opacity="0.95"/>
+                        </g>
+                        <!-- Alt Gösterge -->
+                        <rect x="46" y="96" width="28" height="8" rx="4" fill="#181926" stroke="rgba(129,140,248,0.4)" stroke-width="1.2"/>
+                        <circle cx="54" cy="100" r="1.8" fill="#22d3ee"/>
+                        <circle cx="60" cy="100" r="1.8" fill="#818cf8"/>
+                        <circle cx="66" cy="100" r="1.8" fill="#34d399"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ana Kronometre Kartı -->
+        <section id="timerCard" class="w-full glass-card rounded-3xl p-5 sm:p-8 flex flex-col items-center transition-all duration-500">
+
+            <!-- ========== TEMA 1: OBSİDYEN NEON (Tam Merkez Hizalı) ========== -->
+            <div id="viewNeon" class="theme-view active flex-col items-center justify-center mb-6 sm:mb-7 w-full">
+                <div class="relative w-64 h-64 sm:w-72 sm:h-72 flex items-center justify-center">
+                    <svg class="w-full h-full block" viewBox="0 0 260 260">
+                        <defs>
+                            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#818cf8"/>
+                                <stop offset="50%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#2dd4bf"/>
+                            </linearGradient>
+                        </defs>
+                        <circle id="outerOrbit" cx="130" cy="130" r="123" stroke="rgba(255,255,255,0.06)" stroke-width="1.5" stroke-dasharray="4 10" fill="none"/>
+                        <circle cx="130" cy="130" r="110" stroke="rgba(255,255,255,0.05)" stroke-width="8" fill="none"/>
+                        <circle id="progressRing" class="progress-ring-circle" cx="130" cy="130" r="110" stroke="url(#ringGrad)" stroke-width="8" stroke-linecap="round" fill="none" stroke-dasharray="691.15" stroke-dashoffset="691.15"/>
+                    </svg>
+                    <!-- Kusursuz Merkezlenmiş Dijital Okuma -->
+                    <div class="absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none px-4">
+                        <span id="neonTimerDisplay" class="font-mono-timer text-3xl sm:text-[42px] leading-none font-bold tracking-tight text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.2)]">00:00:00</span>
+                        <span id="neonMsDisplay" class="font-mono-timer text-lg sm:text-xl leading-none font-medium text-cyan-400/90 mt-1.5">.00</span>
+                        <span class="timer-state-label mt-2.5 text-[11px] uppercase tracking-[0.25em] text-gray-500 font-medium">Hazır</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== TEMA 2: FLİP SAAT ========== -->
+            <div id="viewFlip" class="theme-view flex-col items-center justify-center mb-6 sm:mb-7 w-full py-2">
+                <div class="flip-clock-deck rounded-2xl p-3 sm:p-5 flex items-center justify-center gap-2 sm:gap-3 w-full max-w-lg relative">
+                    <div class="flip-hinge-roller w-3 sm:w-4 h-24 sm:h-32 rounded-l-full shrink-0 hidden sm:block"></div>
+                    <div class="flip-unit flex-1 min-w-[72px] h-28 sm:h-36 flex flex-col items-center justify-center">
+                        <span class="absolute top-1.5 left-2.5 text-[10px] font-bold tracking-widest text-gray-400/90 z-10">SA</span>
+                        <span id="flipHours" class="flip-digit font-flip text-5xl sm:text-7xl font-bold leading-none">00</span>
+                    </div>
+                    <div class="flip-unit flex-1 min-w-[72px] h-28 sm:h-36 flex flex-col items-center justify-center">
+                        <span class="absolute top-1.5 left-2.5 text-[10px] font-bold tracking-widest text-gray-400/90 z-10">DK</span>
+                        <span id="flipMinutes" class="flip-digit font-flip text-5xl sm:text-7xl font-bold leading-none">00</span>
+                    </div>
+                    <div class="flip-unit flex-1 min-w-[72px] h-28 sm:h-36 flex flex-col items-center justify-center">
+                        <span class="absolute top-1.5 left-2.5 text-[10px] font-bold tracking-widest text-gray-400/90 z-10">SN</span>
+                        <span id="flipSeconds" class="flip-digit font-flip text-5xl sm:text-7xl font-bold leading-none">00</span>
+                    </div>
+                    <div class="flip-hinge-roller w-3 sm:w-4 h-24 sm:h-32 rounded-r-full shrink-0 hidden sm:block"></div>
+                </div>
+                <div class="mt-3 flex items-center gap-3">
+                    <span id="flipMsDisplay" class="flip-ms-pill font-mono-timer text-sm text-gray-300 px-3 py-0.5 rounded-full">.00</span>
+                    <span class="timer-state-label text-[11px] uppercase tracking-[0.25em] text-gray-500 font-medium">Hazır</span>
+                </div>
+            </div>
+
+            <!-- ========== TEMA 3: CEP SAATİ ========== -->
+            <div id="viewPocket" class="theme-view flex-col items-center justify-center mb-6 sm:mb-7 w-full">
+                <div class="flex flex-col items-center -mb-2 z-10">
+                    <div class="w-10 h-5 rounded-t-full border-[3.5px] border-b-0 border-amber-500/80 shadow-[0_-2px_10px_rgba(217,160,91,0.3)]"></div>
+                    <div class="pocket-crown w-8 h-3.5 rounded-sm"></div>
+                </div>
+                <div class="pocket-bezel w-60 h-60 sm:w-72 sm:h-72 rounded-full p-3.5 flex items-center justify-center relative">
+                    <div class="pocket-dial w-full h-full rounded-full relative flex items-center justify-center overflow-hidden">
+                        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 220 220">
+                            <circle cx="110" cy="110" r="98" stroke="rgba(212,161,89,0.28)" stroke-width="1" fill="none"/>
+                            <circle cx="110" cy="110" r="91" stroke="rgba(212,161,89,0.16)" stroke-width="0.8" stroke-dasharray="1.5 4.5" fill="none"/>
+                            <text x="110" y="34" text-anchor="middle" fill="#e6c382" font-family="Cinzel, serif" font-size="14" font-weight="700">XII</text>
+                            <text x="186" y="115" text-anchor="middle" fill="#e6c382" font-family="Cinzel, serif" font-size="14" font-weight="700">III</text>
+                            <text x="110" y="196" text-anchor="middle" fill="#e6c382" font-family="Cinzel, serif" font-size="14" font-weight="700">VI</text>
+                            <text x="34" y="115" text-anchor="middle" fill="#e6c382" font-family="Cinzel, serif" font-size="14" font-weight="700">IX</text>
+                            <circle cx="148" cy="43" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="177" cy="72" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="177" cy="148" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="148" cy="177" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="72" cy="177" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="43" cy="148" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="43" cy="72" r="1.8" fill="#d4a159" opacity="0.8"/>
+                            <circle cx="72" cy="43" r="1.8" fill="#d4a159" opacity="0.8"/>
+                        </svg>
+                        <div class="absolute bottom-9 sm:bottom-11 px-3 py-1 rounded-full bg-black/65 border border-amber-500/35 backdrop-blur-sm z-10 flex items-baseline gap-0.5">
+                            <span id="pocketTimerDisplay" class="font-mono-timer text-xs sm:text-sm font-semibold text-amber-200">00:00:00</span>
+                            <span id="pocketMsDisplay" class="font-mono-timer text-[10px] text-amber-400/80">.00</span>
+                        </div>
+                        <div id="pocketHourHand" class="watch-hand absolute bottom-1/2 left-1/2 -ml-[2px] w-1 h-12 sm:h-14 rounded-full bg-gradient-to-t from-amber-600 to-amber-200 z-20"></div>
+                        <div id="pocketMinHand" class="watch-hand absolute bottom-1/2 left-1/2 -ml-[1.5px] w-[3px] h-[68px] sm:h-20 rounded-full bg-gradient-to-t from-amber-500 to-amber-100 z-20"></div>
+                        <div id="pocketSecHand" class="watch-hand absolute bottom-1/2 left-1/2 -ml-[0.75px] w-[1.5px] h-[78px] sm:h-24 rounded-full bg-rose-400 shadow-[0_0_6px_#fb7185] z-30"></div>
+                        <div class="w-3 h-3 rounded-full bg-amber-300 border-2 border-amber-900 z-40 shadow-md"></div>
+                    </div>
+                </div>
+                <span class="timer-state-label mt-3 text-[11px] uppercase tracking-[0.25em] text-amber-400/70 font-medium">Hazır</span>
+            </div>
+
+            <!-- Kontrol Butonları -->
+            <div class="w-full grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+                <button id="startBtn" class="btn-glow-primary text-white font-semibold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-sm cursor-pointer">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <span>Başlat</span>
+                </button>
+                <button id="pauseBtn" class="btn-glass text-amber-300 font-medium py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-sm cursor-pointer opacity-50 pointer-events-none">
+                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    <span>Duraklat</span>
+                </button>
+                <button id="saveBtn" class="btn-glass text-emerald-300 font-medium py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-sm cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                    </svg>
+                    <span>Kaydet</span>
+                </button>
+                <button id="resetBtn" class="btn-glass text-rose-300 font-medium py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 text-sm cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span>Sıfırla</span>
+                </button>
+            </div>
+        </section>
+
+        <p class="text-[11px] sm:text-xs text-gray-500 text-center">
+            Tema, animasyon, ses ve test kontrolleri sağ üstteki <strong class="text-gray-300">Ayarlar</strong> menüsündedir.
+        </p>
+    </main>
+
+    <!-- YANDAN AÇILIR AYARLAR MENÜSÜ (Slide-over Drawer) -->
+    <div id="drawerBackdrop" class="drawer-backdrop fixed inset-0 z-40"></div>
+    <aside id="settingsDrawer" class="settings-drawer fixed top-0 right-0 h-full w-80 max-w-[90vw] z-50 flex flex-col p-5 gap-6 overflow-y-auto" aria-label="Ayarlar Paneli">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+            <div>
+                <h2 class="text-base font-bold text-white">Kronos Ayarları</h2>
+                <p id="dialoguePoolBadge" class="text-[11px] text-cyan-400/80">1.200+ diyalog aktif</p>
+            </div>
+            <button id="closeSettingsBtn" class="p-2 rounded-xl hover:bg-white/10 text-gray-400 hover:text-white transition-colors cursor-pointer" aria-label="Ayarları kapat">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Tema Seçici -->
+        <div class="flex flex-col gap-2.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Saat Teması</span>
+            <div class="grid grid-cols-1 gap-2">
+                <button data-theme-select="neon" class="theme-btn active w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-300 flex items-center gap-2.5 cursor-pointer">
+                    <span>⚡</span><span>Obsidyen Neon</span>
+                </button>
+                <button data-theme-select="flip" class="theme-btn w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-300 flex items-center gap-2.5 cursor-pointer">
+                    <span>🗂️</span><span>Flip Saat (Mekanik)</span>
+                </button>
+                <button data-theme-select="pocket" class="theme-btn w-full px-3.5 py-2.5 rounded-xl text-sm font-medium text-gray-300 flex items-center gap-2.5 cursor-pointer">
+                    <span>🕰️</span><span>Cep Saati (Antik)</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Animasyon & Ses Anahtarları -->
+        <div class="flex flex-col gap-3.5 border-t border-white/10 pt-5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Görsel & Ses</span>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                    <p class="text-sm font-medium text-gray-100">Kronos Animasyonları</p>
+                    <p class="text-[11px] text-gray-500">Maskot, nesne ve arka plan hareketi</p>
+                </div>
+                <input id="toggleAnimations" type="checkbox" class="sr-only" checked>
+                <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                    <p class="text-sm font-medium text-gray-100">Ses Efektleri</p>
+                    <p class="text-[11px] text-gray-500">Buton ve etkileşim sesleri</p>
+                </div>
+                <input id="toggleSfx" type="checkbox" class="sr-only" checked>
+                <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            </label>
+
+            <label class="flex items-center justify-between gap-3 cursor-pointer">
+                <div>
+                    <p class="text-sm font-medium text-gray-100">Sesli Tavsiye (TTS)</p>
+                    <p class="text-[11px] text-gray-500">Motivasyon sözlerini Türkçe okur</p>
+                </div>
+                <input id="toggleTts" type="checkbox" class="sr-only" checked>
+                <div class="toggle-track"><div class="toggle-thumb"></div></div>
+            </label>
+
+            <!-- Ses Seçimi (TTS) Bölümü -->
+            <div id="ttsConfigSection" class="flex flex-col gap-3 pt-2 border-t border-white/10">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Ses Seçimi (AI Stüdyo)</span>
+                    <span id="ttsQualityBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Gemini AI</span>
+                </div>
+
+                <div class="flex flex-col gap-2">
+                    <select id="voiceSelect" class="w-full bg-[#0b0d14] border border-white/15 rounded-xl px-3 py-2 text-xs text-gray-200 focus:outline-none focus:border-cyan-400/60 transition-colors cursor-pointer">
+                        <option value="">Türkçe sesler yükleniyor...</option>
+                    </select>
+                    <button id="testVoiceBtn" type="button" class="btn-glass w-full py-2 px-3 rounded-xl text-xs font-medium text-cyan-300 flex items-center justify-center gap-1.5 cursor-pointer">
+                        <span>🔊</span><span>Sesi Test Et</span>
+                    </button>
+                </div>
+
+                <!-- Konuşma Hızı (Rate) -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-gray-400">Konuşma Hızı</span>
+                        <span id="rateValueLabel" class="font-mono-timer text-cyan-300">0.95x</span>
+                    </div>
+                    <input id="ttsRateSlider" type="range" min="0.7" max="1.3" step="0.05" value="0.95" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+                </div>
+
+                <!-- Ses Tonu / Perde (Pitch) -->
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-gray-400">Ses Tonu (Perde)</span>
+                        <span id="pitchValueLabel" class="font-mono-timer text-cyan-300">1.00</span>
+                    </div>
+                    <input id="ttsPitchSlider" type="range" min="0.7" max="1.3" step="0.05" value="1.0" class="w-full accent-indigo-400 cursor-pointer h-1.5 bg-white/10 rounded-lg">
+                </div>
+
+                <!-- Natural/Online Ses Yoksa İpucu -->
+                <p id="ttsNaturalHint" class="hidden text-[11px] leading-relaxed text-amber-300/90 bg-amber-500/10 border border-amber-400/25 rounded-xl px-3 py-2">
+                    Daha doğal bir ses için Microsoft Edge tarayıcısında Emel/Ahmet Natural seslerini seçebilirsiniz.
+                </p>
+            </div>
+        </div>
+
+        <!-- Hızlı Aksiyonlar -->
+        <div class="flex flex-col gap-2.5 border-t border-white/10 pt-5 mt-auto">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-400">Hızlı Test</span>
+            <button id="testMotivationBtn" class="btn-glass w-full py-2.5 px-4 rounded-xl text-sm font-medium text-cyan-300 flex items-center justify-center gap-2 cursor-pointer">
+                <span>✨</span><span>Test Motivasyon</span>
+            </button>
+            <button id="interactBtn" class="btn-glass w-full py-2.5 px-4 rounded-xl text-sm font-medium text-indigo-300 flex items-center justify-center gap-2 cursor-pointer">
+                <span>🤖</span><span>Nesneyle Etkileşim</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Toast Bildirim -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 glass-card border border-emerald-500/40 text-emerald-300 px-5 py-2.5 rounded-full text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-4">
+        Kaydedildi!
+    </div>
+
+    <script>
+        // --- DEPOLAMA ANAHTARLARI ---
+        const STORAGE_TIME_KEY = 'kronos_last_saved_time_v1';
+        const STORAGE_SETTINGS_KEY = 'kronos_settings_v3';
+
+        // --- KRONOMETRE & DİYALOG DURUMU ---
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 110;
+        let elapsedTime = 0;
+        let startTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let speechTimeout = null;
+        let nextMotivationAtMs = getRandomMotivationDelay();
+        const seenDialogues = new Set();
+
+        const openingGreetings = [
+            'Hoş geldin! Bugün odaklanma zamanı.',
+            'Selam! Kronos göreve hazır, sen nasılsın?',
+            'Harika bir seans için buradayım. Başlayalım mı?',
+            'Zaman senin yanında. İlk adımı atmaya hazır mısın?',
+            'Tekrar merhaba! Bugün küçük bir adım bile büyük fark yaratır.',
+            'Hazırsan derin bir nefes al ve odaklanalım.'
+        ];
+
+        const objectInteractions = {
+            coffee: {
+                lean: 'mascot-interact-left',
+                lines: [
+                    'Kahven soğumadan bir yudum al, zihnin tazelensin!',
+                    'Bir yudum enerji kahvesi gibisi yok.',
+                    'Odak yakıtı hazır! Devam edelim.'
+                ]
+            },
+            star: {
+                lean: 'mascot-interact-left',
+                lines: [
+                    'Odak yıldızın parlıyor, harika gidiyorsun!',
+                    'Bu yıldız her odaklandığın dakikayı kutluyor.',
+                    'Parlamaya devam et!'
+                ]
+            },
+            gear: {
+                lean: 'mascot-interact-right',
+                lines: [
+                    'Çarklar tıkır tıkır dönüyor, ritmin çok iyi!',
+                    'Her saniye bir öncekinden daha verimli.',
+                    'Mekanizma tam güç çalışıyor.'
+                ]
+            },
+            orb: {
+                lean: 'mascot-interact-right',
+                lines: [
+                    'Enerji küresi dolu, motivasyonun yüksek!',
+                    'Derin odaklanma alanındasın.',
+                    'Zihnin bu küre kadar berrak!'
+                ]
+            },
+            pad: {
+                lean: 'mascot-interact-curious',
+                lines: [
+                    'Küçük notlar almak zihnini hafifletir.',
+                    'Hedeflerini aklında değil, notlarında tut.',
+                    'Planlı ilerlemek her zaman kazandırır!'
+                ]
+            }
+        };
+
+        const dialoguePool = (() => {
+            const starters = [
+                'Harika gidiyorsun!', 'Muhteşem bir tempo yakaladın.', 'Disiplinli duruşun ilham verici.',
+                'Şu an tam odak modundasın.', 'Kendine verdiğin sözü tutuyorsun.', 'İstikrarlı adımların seni ileri taşıyor.',
+                'Zihnin gerçekten çok güçlü çalışıyor.', 'Bu çabanın karşılığını kesinlikle alacaksın.',
+                'Odaklanman göz kamaştırıyor.', 'Her dakikanı anlamlı kılıyorsun.', 'İlerleme hızın çok etkileyici.',
+                'Bugünkü enerjin bambaşka!'
+            ];
+            const middles = [
+                'Sadece bir sonraki dakikaya odaklan,', 'Dışarıdaki gürültüyü bir kenara bırak,',
+                'Omuzlarını hafifçe gevşetip derin bir nefes al,', 'Yaptığın işin kalitesi her şeyden önemli,',
+                'Küçük ilerlemeler büyük sonuçların habercisidir,', 'Şu anki emeğin geleceğine yapılan en iyi yatırım,',
+                'Bir bardak su içip ritmini koruyabilirsin,', 'Adım adım ilerlemek seni zirveye ulaştırır,',
+                'Zorlandığın anlar aslında geliştiğin anlardır,', 'Kararlılığın her engeli aşmaya yeter,'
+            ];
+            const endings = [
+                'seninle gurur duyuyorum!', 'böyle devam et!', 'hedefine çok yakınsın.',
+                'harika bir iş çıkarıyorsun.', 'yanındayım, birlikte başaracağız.',
+                'bugünün kahramanı sensin.', 'asla pes etme!', 'ritmini bozmadan sürdür.',
+                'emeğin boşa gitmeyecek.', 'sen bu işi gerçekten biliyorsun.'
+            ];
+            const list = [];
+            for (let i = 0; i < starters.length; i++) {
+                for (let j = 0; j < middles.length; j++) {
+                    for (let k = 0; k < endings.length; k++) {
+                        list.push(`${starters[i]} ${middles[j]} ${endings[k]}`);
+                    }
+                }
+            }
+            return list;
+        })();
+
+        // --- VARSAYILAN AYARLAR ---
+        const settings = {
+            theme: 'neon',
+            animations: true,
+            sfx: true,
+            tts: true,
+            aiVoice: 'Orus',
+            voiceURI: '',
+            ttsRate: 1.15,
+            ttsPitch: 0.90
+        };
+
+        // --- DOM ELEMENTLERİ ---
+        const bodyEl = document.body;
+        const timerCard = document.getElementById('timerCard');
+        const statusDot = document.getElementById('statusDot');
+        const lastSavedTimeEl = document.getElementById('lastSavedTime');
+        const dialoguePoolBadge = document.getElementById('dialoguePoolBadge');
+        const stateLabels = document.querySelectorAll('.timer-state-label');
+
+        // Çekmece (Drawer) Elementleri
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const fsEnterIcon = document.getElementById('fsEnterIcon');
+        const fsExitIcon = document.getElementById('fsExitIcon');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const drawerBackdrop = document.getElementById('drawerBackdrop');
+        const settingsDrawer = document.getElementById('settingsDrawer');
+        const themeButtons = document.querySelectorAll('[data-theme-select]');
+        const toggleAnimations = document.getElementById('toggleAnimations');
+        const toggleSfx = document.getElementById('toggleSfx');
+        const toggleTts = document.getElementById('toggleTts');
+        const voiceSelect = document.getElementById('voiceSelect');
+        const testVoiceBtn = document.getElementById('testVoiceBtn');
+        const ttsRateSlider = document.getElementById('ttsRateSlider');
+        const ttsPitchSlider = document.getElementById('ttsPitchSlider');
+        const rateValueLabel = document.getElementById('rateValueLabel');
+        const pitchValueLabel = document.getElementById('pitchValueLabel');
+        const ttsQualityBadge = document.getElementById('ttsQualityBadge');
+        const ttsNaturalHint = document.getElementById('ttsNaturalHint');
+        const testMotivationBtn = document.getElementById('testMotivationBtn');
+        const interactBtn = document.getElementById('interactBtn');
+
+        // Kronometre Ekran & Buton Elementleri
+        const neonTimerDisplay = document.getElementById('neonTimerDisplay');
+        const neonMsDisplay = document.getElementById('neonMsDisplay');
+        const progressRing = document.getElementById('progressRing');
+        const outerOrbit = document.getElementById('outerOrbit');
+        const flipHours = document.getElementById('flipHours');
+        const flipMinutes = document.getElementById('flipMinutes');
+        const flipSeconds = document.getElementById('flipSeconds');
+        const flipMsDisplay = document.getElementById('flipMsDisplay');
+        const pocketTimerDisplay = document.getElementById('pocketTimerDisplay');
+        const pocketMsDisplay = document.getElementById('pocketMsDisplay');
+        const pocketHourHand = document.getElementById('pocketHourHand');
+        const pocketMinHand = document.getElementById('pocketMinHand');
+        const pocketSecHand = document.getElementById('pocketSecHand');
+        let lastFlipH = '00', lastFlipM = '00', lastFlipS = '00';
+
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const toast = document.getElementById('toast');
+
+        // Maskot, Balon ve Çevre Nesneleri
+        const mascotWrapper = document.getElementById('mascotWrapper');
+        const mascotSvg = document.getElementById('mascotSvg');
+        const eyeLeft = document.getElementById('eyeLeft');
+        const eyeRight = document.getElementById('eyeRight');
+        const eyesNormal = document.getElementById('eyesNormal');
+        const eyesHappy = document.getElementById('eyesHappy');
+        const cheekLeft = document.getElementById('cheekLeft');
+        const cheekRight = document.getElementById('cheekRight');
+        const mascotMouth = document.getElementById('mascotMouth');
+        const pauseFaceIcon = document.getElementById('pauseFaceIcon');
+        const speechBubble = document.getElementById('speechBubble');
+        const speechTitle = document.getElementById('speechTitle');
+        const speechText = document.getElementById('speechText');
+        const bubbleSpeakBtn = document.getElementById('bubbleSpeakBtn');
+        const closeSpeechBtn = document.getElementById('closeSpeechBtn');
+
+        const envObjects = {
+            coffee: document.getElementById('objCoffee'),
+            star: document.getElementById('objStar'),
+            gear: document.getElementById('objGear'),
+            orb: document.getElementById('objOrb'),
+            pad: document.getElementById('objPad')
+        };
+
+        // --- WEB AUDIO SES EFEKTLERİ ---
+        let audioCtx = null;
+        function playTone(freq, duration = 0.12, type = 'sine', volume = 0.05, endFreq = null) {
+            if (!settings.sfx) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        // --- HIZLI & SIFIR GECİKMELİ TÜRKÇE SES (TTS) ---
+        let lastSpokenText = '';
+        let availableTrVoices = [];
+        let cachedTrVoice = null;
+
+        function normalizeSpeechText(text) {
+            return text
+                .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+                .replace(/\s*[•|—–]\s*/g, ', ')
+                .replace(/\.{2,}/g, '. ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function scoreVoice(v) {
+            const name = (v.name || '').toLowerCase();
+            let score = 0;
+            if (name.includes('tolga')) score += 300;
+            if (name.includes('ahmet') || name.includes('male') || name.includes('erkek')) score += 120;
+            if (name.includes('natural')) score += 80;
+            if (name.includes('online')) score += 60;
+            if (name.includes('neural')) score += 50;
+            if (name.includes('google')) score += 40;
+            if (name.includes('emel')) score += 10;
+            if (v.default) score += 10;
+            return score;
+        }
+
+        function populateTurkishVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const allVoices = window.speechSynthesis.getVoices() || [];
+            availableTrVoices = allVoices
+                .filter(v => (v.lang || '').toLowerCase().startsWith('tr'))
+                .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+            if (voiceSelect) {
+                voiceSelect.innerHTML = '';
+                if (availableTrVoices.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'Tarayıcı varsayılan Türkçe sesi';
+                    voiceSelect.appendChild(opt);
+                } else {
+                    availableTrVoices.forEach(v => {
+                        const opt = document.createElement('option');
+                        opt.value = v.voiceURI;
+                        opt.textContent = v.name;
+                        voiceSelect.appendChild(opt);
+                    });
+                }
+            }
+
+            const savedVoiceExists = settings.voiceURI && availableTrVoices.some(v => v.voiceURI === settings.voiceURI);
+            const tolgaVoice = availableTrVoices.find(v => (v.name || '').toLowerCase().includes('tolga'));
+            if (savedVoiceExists) {
+                cachedTrVoice = availableTrVoices.find(v => v.voiceURI === settings.voiceURI);
+            } else if (tolgaVoice) {
+                cachedTrVoice = tolgaVoice;
+                settings.voiceURI = tolgaVoice.voiceURI;
+            } else {
+                cachedTrVoice = availableTrVoices[0] || null;
+                if (cachedTrVoice) settings.voiceURI = cachedTrVoice.voiceURI;
+            }
+            if (voiceSelect && cachedTrVoice) voiceSelect.value = cachedTrVoice.voiceURI;
+
+            const hasNatural = availableTrVoices.some(v => /natural|online|neural|google/i.test(v.name || ''));
+            if (ttsQualityBadge) {
+                ttsQualityBadge.textContent = hasNatural ? 'Doğal Ses' : 'Standart Ses';
+            }
+            if (ttsNaturalHint) {
+                ttsNaturalHint.classList.toggle('hidden', hasNatural);
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            populateTurkishVoices();
+            window.speechSynthesis.onvoiceschanged = populateTurkishVoices;
+        }
+
+        function stopSpeech() {
+            try {
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            } catch (e) {}
+            mascotSvg.classList.remove('mascot-talking');
+        }
+
+        function speakText(text, force = false) {
+            if (!force && !settings.tts) return;
+            if (!('speechSynthesis' in window)) return;
+            stopSpeech();
+            const cleanText = normalizeSpeechText(text);
+            if (!cleanText) return;
+
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = 'tr-TR';
+            utter.rate = Number(settings.ttsRate) || 1.15;
+            utter.pitch = Number(settings.ttsPitch) || 0.90;
+            if (cachedTrVoice) utter.voice = cachedTrVoice;
+
+            utter.onstart = () => {
+                if (settings.animations) mascotSvg.classList.add('mascot-talking');
+            };
+            utter.onend = () => mascotSvg.classList.remove('mascot-talking');
+            utter.onerror = () => mascotSvg.classList.remove('mascot-talking');
+
+            try {
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+        const sfx = {
+            start: () => { playTone(440, 0.12, 'triangle', 0.07, 660); setTimeout(() => playTone(660, 0.14, 'sine', 0.06, 880), 80); },
+            pause: () => playTone(480, 0.16, 'sine', 0.06, 280),
+            reboot: () => { playTone(520, 0.12, 'sine', 0.05, 160); setTimeout(() => playTone(260, 0.18, 'triangle', 0.06, 740), 220); },
+            save: () => { playTone(587, 0.1, 'sine', 0.06); setTimeout(() => playTone(880, 0.18, 'sine', 0.07), 90); },
+            pop: () => playTone(520, 0.07, 'sine', 0.05, 680)
+        };
+
+        // --- YARDIMCILAR ---
+        function getRandomMotivationDelay() {
+            return (10 + Math.random() * 10) * 60 * 1000;
+        }
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+            const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+            const s = String(totalSeconds % 60).padStart(2, '0');
+            const cs = String(Math.floor((ms % 1000) / 10)).padStart(2, '0');
+            return { h, m, s, cs, main: `${h}:${m}:${s}`, full: `${h}:${m}:${s}.${cs}` };
+        }
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2600);
+        }
+        function setStateLabel(text, colorClass) {
+            stateLabels.forEach(el => {
+                el.textContent = text;
+                el.className = `timer-state-label text-[11px] uppercase tracking-[0.25em] font-medium ${colorClass}`;
+            });
+        }
+
+        // --- AYARLAR ÇEKMECESİ & TEMA ---
+        function openDrawer() {
+            drawerBackdrop.classList.add('open');
+            settingsDrawer.classList.add('open');
+        }
+        function closeDrawer() {
+            drawerBackdrop.classList.remove('open');
+            settingsDrawer.classList.remove('open');
+        }
+        function saveSettings() {
+            try {
+                localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+            } catch (e) {}
+        }
+        function applySettings() {
+            bodyEl.setAttribute('data-theme', settings.theme || 'neon');
+            bodyEl.classList.toggle('animations-off', !settings.animations);
+
+            document.querySelectorAll('.theme-view').forEach(v => v.classList.remove('active'));
+            const targetView = settings.theme === 'flip'
+                ? document.getElementById('viewFlip')
+                : settings.theme === 'pocket'
+                    ? document.getElementById('viewPocket')
+                    : document.getElementById('viewNeon');
+            if (targetView) targetView.classList.add('active');
+
+            themeButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.themeSelect === settings.theme);
+            });
+
+            toggleAnimations.checked = !!settings.animations;
+            toggleSfx.checked = !!settings.sfx;
+            toggleTts.checked = !!settings.tts;
+            if (voiceSelect && settings.aiVoice) voiceSelect.value = settings.aiVoice;
+            if (ttsRateSlider) ttsRateSlider.value = settings.ttsRate;
+            if (ttsPitchSlider) ttsPitchSlider.value = settings.ttsPitch;
+            if (rateValueLabel) rateValueLabel.textContent = `${Number(settings.ttsRate).toFixed(2)}x`;
+            if (pitchValueLabel) pitchValueLabel.textContent = `${Number(settings.ttsPitch).toFixed(2)}`;
+            if (dialoguePoolBadge) dialoguePoolBadge.textContent = `${dialoguePool.length.toLocaleString('tr-TR')} diyalog aktif`;
+        }
+        function spawnAmbientParticles() {
+            const layer = document.getElementById('particleLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+            const colors = ['#818cf8', '#22d3ee', '#34d399', '#e5e7eb'];
+            for (let i = 0; i < 18; i++) {
+                const p = document.createElement('span');
+                p.className = 'ambient-particle';
+                const size = 2 + Math.random() * 4;
+                p.style.width = `${size}px`;
+                p.style.height = `${size}px`;
+                p.style.left = `${Math.random() * 100}%`;
+                p.style.background = colors[i % colors.length];
+                p.style.animationDuration = `${10 + Math.random() * 14}s`;
+                p.style.animationDelay = `${-Math.random() * 15}s`;
+                layer.appendChild(p);
+            }
+        }
+
+        // --- MASKOT & KONUŞMA ---
+        function triggerQuickBlink() {
+            if (!settings.animations) return;
+            eyeLeft.classList.add('mascot-quick-blink');
+            eyeRight.classList.add('mascot-quick-blink');
+            setTimeout(() => {
+                eyeLeft.classList.remove('mascot-quick-blink');
+                eyeRight.classList.remove('mascot-quick-blink');
+            }, 720);
+        }
+
+        function setMascotPausedVisual(paused) {
+            bodyEl.classList.toggle('timer-paused', paused);
+            timerCard.classList.toggle('timer-paused-glow', paused);
+            if (paused) {
+                eyesNormal.style.display = 'none';
+                eyesHappy.style.display = 'none';
+                mascotMouth.style.display = 'none';
+                cheekLeft.style.display = 'none';
+                cheekRight.style.display = 'none';
+                pauseFaceIcon.style.display = 'block';
+            } else {
+                pauseFaceIcon.style.display = 'none';
+                eyesNormal.style.display = 'block';
+                mascotMouth.style.display = 'block';
+                cheekLeft.style.display = 'block';
+                cheekRight.style.display = 'block';
+            }
+        }
+
+        function triggerMascotExcite() {
+            if (!settings.animations) return;
+            mascotSvg.classList.remove('mascot-excite', 'mascot-happy', 'mascot-interact-left', 'mascot-interact-right', 'mascot-interact-curious');
+            void mascotSvg.offsetWidth;
+            mascotSvg.classList.add('mascot-excite');
+            setTimeout(() => mascotSvg.classList.remove('mascot-excite'), 1300);
+        }
+
+        function triggerMascotReboot() {
+            if (!settings.animations) return;
+            mascotSvg.classList.remove('mascot-reboot', 'mascot-excite', 'mascot-happy');
+            void mascotSvg.offsetWidth;
+            mascotSvg.classList.add('mascot-reboot');
+            setTimeout(() => mascotSvg.classList.remove('mascot-reboot'), 1100);
+        }
+
+        function triggerMascotHappy(duration = 2500) {
+            if (!settings.animations) return;
+            if (pauseFaceIcon.style.display === 'block') return;
+            mascotSvg.classList.remove('mascot-happy', 'mascot-interact-left', 'mascot-interact-right', 'mascot-interact-curious');
+            void mascotSvg.offsetWidth;
+            mascotSvg.classList.add('mascot-happy');
+            eyesNormal.style.display = 'none';
+            eyesHappy.style.display = 'block';
+            mascotMouth.setAttribute('d', 'M52 65 Q60 74 68 65');
+            mascotMouth.setAttribute('stroke', '#34d399');
+
+            setTimeout(() => {
+                mascotSvg.classList.remove('mascot-happy');
+                if (pauseFaceIcon.style.display !== 'block') {
+                    eyesNormal.style.display = 'block';
+                    eyesHappy.style.display = 'none';
+                    mascotMouth.setAttribute('d', 'M54 66 Q60 71 66 66');
+                    mascotMouth.setAttribute('stroke', '#38bdf8');
+                }
+            }, duration);
+        }
+
+        function showSpeechBubble(text, autoHideMs = 5000, makeHappy = true, shouldSpeak = true) {
+            speechTitle.textContent = 'Kronos Notları';
+            speechText.textContent = text;
+            lastSpokenText = text;
+            speechBubble.classList.remove('speech-hidden');
+            speechBubble.classList.add('speech-visible');
+            if (makeHappy) triggerMascotHappy(2200);
+            if (shouldSpeak) speakText(text);
+            if (speechTimeout) clearTimeout(speechTimeout);
+            speechTimeout = setTimeout(hideSpeechBubble, autoHideMs);
+        }
+
+        function hideSpeechBubble() {
+            speechBubble.classList.remove('speech-visible');
+            speechBubble.classList.add('speech-hidden');
+        }
+
+        function triggerRandomMotivation() {
+            if (seenDialogues.size >= dialoguePool.length) seenDialogues.clear();
+            let idx = Math.floor(Math.random() * dialoguePool.length);
+            while (seenDialogues.has(idx)) idx = (idx + 1) % dialoguePool.length;
+            seenDialogues.add(idx);
+            sfx.pop();
+            showSpeechBubble(dialoguePool[idx], 5000, true, true);
+        }
+
+        function interactWithObject(key) {
+            const keys = Object.keys(objectInteractions);
+            const chosenKey = key || keys[Math.floor(Math.random() * keys.length)];
+            const info = objectInteractions[chosenKey];
+            const objEl = envObjects[chosenKey];
+            if (!info || !objEl) return;
+
+            sfx.pop();
+            objEl.classList.add('prop-pop');
+            mascotSvg.classList.remove('mascot-happy', 'mascot-interact-left', 'mascot-interact-right', 'mascot-interact-curious');
+            if (settings.animations) {
+                void mascotSvg.offsetWidth;
+                mascotSvg.classList.add(info.lean);
+                triggerQuickBlink();
+            }
+
+            const line = info.lines[Math.floor(Math.random() * info.lines.length)];
+            showSpeechBubble(line, 5000, false, true);
+
+            setTimeout(() => {
+                objEl.classList.remove('prop-pop');
+                mascotSvg.classList.remove(info.lean);
+            }, 1350);
+        }
+
+        // --- EKRAN GÜNCELLEME ---
+        function flipDigitUpdate(el, newVal, prevVal) {
+            if (newVal !== prevVal) {
+                el.textContent = newVal;
+                if (settings.animations) {
+                    el.classList.remove('flip-animate');
+                    void el.offsetWidth;
+                    el.classList.add('flip-animate');
+                }
+            }
+        }
+
+        function updateUI() {
+            const t = formatTime(elapsedTime);
+            // Tema 1: Neon
+            neonTimerDisplay.textContent = t.main;
+            neonMsDisplay.textContent = `.${t.cs}`;
+            progressRing.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ((elapsedTime % 60000) / 60000));
+            // Tema 2: Flip
+            flipDigitUpdate(flipHours, t.h, lastFlipH);
+            flipDigitUpdate(flipMinutes, t.m, lastFlipM);
+            flipDigitUpdate(flipSeconds, t.s, lastFlipS);
+            lastFlipH = t.h; lastFlipM = t.m; lastFlipS = t.s;
+            flipMsDisplay.textContent = `.${t.cs}`;
+            // Tema 3: Pocket
+            pocketTimerDisplay.textContent = t.main;
+            pocketMsDisplay.textContent = `.${t.cs}`;
+            pocketSecHand.style.transform = `rotate(${((elapsedTime % 60000) / 60000) * 360}deg)`;
+            pocketMinHand.style.transform = `rotate(${((elapsedTime % 3600000) / 3600000) * 360}deg)`;
+            pocketHourHand.style.transform = `rotate(${((elapsedTime % 43200000) / 43200000) * 360}deg)`;
+
+            if (isRunning && elapsedTime >= nextMotivationAtMs) {
+                triggerRandomMotivation();
+                nextMotivationAtMs = elapsedTime + getRandomMotivationDelay();
+            }
+        }
+
+        // --- KRONOMETRE KONTROLLERİ ---
+        function startTimer() {
+            if (isRunning) return;
+            sfx.start();
+            setMascotPausedVisual(false);
+            triggerMascotExcite();
+            isRunning = true;
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                updateUI();
+            }, 33);
+            timerCard.classList.add('timer-glow-active');
+            outerOrbit.classList.add('orbit-spin');
+            setStateLabel('Çalışıyor', 'text-cyan-400 font-semibold');
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399] animate-pulse shrink-0';
+            startBtn.classList.add('opacity-50', 'pointer-events-none');
+            pauseBtn.classList.remove('opacity-50', 'pointer-events-none');
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+            sfx.pause();
+            isRunning = false;
+            clearInterval(timerInterval);
+            timerCard.classList.remove('timer-glow-active');
+            outerOrbit.classList.remove('orbit-spin');
+            setMascotPausedVisual(true);
+            setStateLabel('Beklemede', 'text-amber-300 font-semibold');
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24] shrink-0';
+            startBtn.classList.remove('opacity-50', 'pointer-events-none');
+            pauseBtn.classList.add('opacity-50', 'pointer-events-none');
+        }
+
+        function resetTimer() {
+            sfx.reboot();
+            pauseTimer();
+            setMascotPausedVisual(false);
+            triggerMascotReboot();
+            elapsedTime = 0;
+            nextMotivationAtMs = getRandomMotivationDelay();
+            updateUI();
+            setStateLabel('Hazır', 'text-gray-500');
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0';
+            progressRing.style.strokeDashoffset = RING_CIRCUMFERENCE;
+        }
+
+        function saveTimer() {
+            sfx.save();
+            const t = formatTime(elapsedTime);
+            try {
+                localStorage.setItem(STORAGE_TIME_KEY, t.full);
+                lastSavedTimeEl.textContent = t.full;
+                showSpeechBubble(`Harikasın! En son süren ${t.full} olarak hafızaya alındı.`, 5000, true, true);
+                showToast(`Kaydedildi: ${t.full}`);
+            } catch (e) {
+                showToast('Kayıt sırasında hata oluştu.');
+            }
+        }
+
+        // --- OLAY DİNLEYİCİLERİ ---
+        startBtn.addEventListener('click', startTimer);
+        pauseBtn.addEventListener('click', pauseTimer);
+        saveBtn.addEventListener('click', saveTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        function updateFullscreenIcons() {
+            const isFs = !!document.fullscreenElement;
+            if (fsEnterIcon && fsExitIcon) {
+                fsEnterIcon.classList.toggle('hidden', isFs);
+                fsExitIcon.classList.toggle('hidden', !isFs);
+            }
+            if (fullscreenBtn) fullscreenBtn.title = isFs ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+        }
+
+        if (fullscreenBtn) {
+            fullscreenBtn.addEventListener('click', () => {
+                sfx.pop();
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen?.().catch(() => {});
+                } else {
+                    document.exitFullscreen?.().catch(() => {});
+                }
+            });
+            document.addEventListener('fullscreenchange', updateFullscreenIcons);
+        }
+
+        openSettingsBtn.addEventListener('click', () => { sfx.pop(); openDrawer(); });
+        closeSettingsBtn.addEventListener('click', closeDrawer);
+        drawerBackdrop.addEventListener('click', closeDrawer);
+
+        themeButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                sfx.pop();
+                settings.theme = btn.dataset.themeSelect;
+                applySettings();
+                saveSettings();
+            });
+        });
+
+        toggleAnimations.addEventListener('change', (e) => {
+            settings.animations = e.target.checked;
+            applySettings();
+            saveSettings();
+        });
+        toggleSfx.addEventListener('change', (e) => {
+            settings.sfx = e.target.checked;
+            if (settings.sfx) sfx.pop();
+            saveSettings();
+        });
+        toggleTts.addEventListener('change', (e) => {
+            settings.tts = e.target.checked;
+            applySettings();
+            saveSettings();
+        });
+
+        voiceSelect.addEventListener('change', (e) => {
+            settings.voiceURI = e.target.value;
+            cachedTrVoice = availableTrVoices.find(v => v.voiceURI === settings.voiceURI) || null;
+            saveSettings();
+        });
+
+        testVoiceBtn.addEventListener('click', () => {
+            sfx.pop();
+            speakText('Merhaba, ben Kronos. Şimdi gecikmesiz ve anında konuşuyorum. Hazırsan başlayalım.', true);
+        });
+
+        ttsRateSlider.addEventListener('input', (e) => {
+            settings.ttsRate = parseFloat(e.target.value);
+            rateValueLabel.textContent = `${settings.ttsRate.toFixed(2)}x`;
+            saveSettings();
+        });
+
+        ttsPitchSlider.addEventListener('input', (e) => {
+            settings.ttsPitch = parseFloat(e.target.value);
+            pitchValueLabel.textContent = settings.ttsPitch.toFixed(2);
+            saveSettings();
+        });
+
+        testMotivationBtn.addEventListener('click', () => { closeDrawer(); triggerRandomMotivation(); });
+        interactBtn.addEventListener('click', () => { closeDrawer(); interactWithObject(); });
+        mascotWrapper.addEventListener('click', triggerRandomMotivation);
+        closeSpeechBtn.addEventListener('click', () => { stopSpeech(); hideSpeechBubble(); });
+
+        bubbleSpeakBtn.addEventListener('click', () => {
+            const isSpeaking = 'speechSynthesis' in window && window.speechSynthesis.speaking;
+            if (isSpeaking) {
+                stopSpeech();
+            } else if (lastSpokenText) {
+                speakText(lastSpokenText, true);
+            }
+        });
+
+        Object.entries(envObjects).forEach(([key, el]) => {
+            el.addEventListener('click', () => interactWithObject(key));
+        });
+
+        setInterval(() => {
+            if (Math.random() > 0.35 && speechBubble.classList.contains('speech-hidden')) {
+                interactWithObject();
+            }
+        }, 28000);
+
+        // İlk Yükleme
+        window.addEventListener('DOMContentLoaded', () => {
+            spawnAmbientParticles();
+            try {
+                const savedTime = localStorage.getItem(STORAGE_TIME_KEY);
+                if (savedTime) lastSavedTimeEl.textContent = savedTime;
+                const savedSettings = JSON.parse(localStorage.getItem(STORAGE_SETTINGS_KEY) || 'null');
+                if (savedSettings) Object.assign(settings, savedSettings);
+            } catch (e) {}
+            populateTurkishVoices();
+            applySettings();
+            updateUI();
+
+            // Sakin uyanış/selamlama animasyonu + göz kırpma
+            if (settings.animations) {
+                mascotSvg.classList.add('mascot-wakeup');
+                setTimeout(triggerQuickBlink, 450);
+                setTimeout(() => mascotSvg.classList.remove('mascot-wakeup'), 1350);
+            }
+            const greeting = openingGreetings[Math.floor(Math.random() * openingGreetings.length)];
+            setTimeout(() => {
+                showSpeechBubble(greeting, 5000, false, false);
+            }, 450);
+        });
+    </script>
+</body>
+</html>
+
+<!--
+
+  ========================================================================
+
+  PROJECT   : Kronos - Interactive Focus Stopwatch & Mascot
+
+  AUTHOR    : RealElref
+
+  GITHUB    : https://github.com/RealElref
+
+  YEAR      : 2026
+
+  LICENSE   : MIT License
+
+
+
+  NOTICE:
+
+  This project was designed, developed, and customized by RealElref.
+
+  All rights reserved by the creator. Feel free to use or fork with proper
+
+  attribution to the original author.
+
+  ========================================================================
+
+-->
